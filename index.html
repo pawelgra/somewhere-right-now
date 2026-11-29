@@ -599,7 +599,6 @@ const ROUTES = [
     { name: "Markthal", wiki: "Market Hall (Rotterdam)", lat: 51.91990, lng: 4.48700 },
     { name: "Cube Houses", wiki: "Cube house", lat: 51.92028, lng: 4.49056 },
     { name: "Witte Huis", wiki: "Witte Huis", lat: 51.91883, lng: 4.49175 },
-    { lat: 51.91350, lng: 4.48750 },
     { name: "Erasmus Bridge", wiki: "Erasmusbrug", lat: 51.90917, lng: 4.48667 } ] },
   { id: "reykjavik-harpa", about: "Down from the great concrete church on the hill, through the shopping streets of the old town, past the small cathedral to the glass concert hall by the sea.", city: "reykjavik", title: "Hallgrímskirkja → Harpa", stops: [
     { name: "Hallgrímskirkja", wiki: "Hallgrímskirkja", lat: 64.14170, lng: -21.92660 },
@@ -891,7 +890,7 @@ let trail = [], loopSteps = 0;   // recent positions, to notice walking in circl
 const counters = { pano: 0, lookup: 0, jump: 0, note: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
 
-let ffTo = -1, hopWait = 0;                      // fast-forward target stop; steps to wait before another hop
+let ffTo = -1, hopWait = 0, hops = 0;                      // fast-forward target stop; steps to wait before another hop
 let ROUTE = null, wpIndex = 0;                     // a walk from A to B, or null when wandering
 function renderRouteStops() {
   const ol = $("timeline"); ol.innerHTML = "";
@@ -1121,7 +1120,7 @@ function routeStep() {
   const d = distanceM(here, target);
   // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
   if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)) {
-    wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops();
+    wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; renderProgress(); mapStops();
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
     if (ffTo >= 0 && ffTo < wpIndex) ffTo = -1;
     if (target.name && passing) { schedule(FF_STEP_MS); return; }
@@ -1136,7 +1135,10 @@ function routeStep() {
   const want = bearing(here, target);
   if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
   if (hopWait > 0) hopWait--;
-  if (wpStall >= 6 && d >= 140 && !hopWait) { hopToward(here, want, target, d); return; }   // going round in a square or a park: a short hop towards the stop
+  if (wpStall >= 6 && d >= 140 && !hopWait) {
+    if (++hops > 4) { hops = 0; wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // no way there: on to the next stop
+    hopToward(here, want, target, d); return;
+  }   // going round in a square or a park: a short hop towards the stop
   if (wpStall > 12) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // streets don't lead there: on to the next stop
   const links = pano.getLinks();
   const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);   // dead end: turn back
