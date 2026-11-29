@@ -234,7 +234,7 @@ const PUSH_ZOOM = 0.5;
 const FADE_WAIT_MS = 1400;   // time for the next photo to load before we blend into it       // how far we lean forward (Street View zoom level)
 const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
-const ARRIVE_M = 22;         // "we are at the waypoint" radius in metres
+const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
 
@@ -349,6 +349,7 @@ window.gm_authFailure = () => {   // Google calls this when the key is wrong or 
 
 /* ===================== The walk ===================== */
 let pano = null, panoA = null, panoB = null, sv = null;
+let wpBest = Infinity, wpStall = 0;   // progress towards the current point
 let walking = false, tick = null, cameFrom = null, wpIndex = 0, turnAnim = null;
 const counters = { pano: 0, lookup: 0, jump: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
@@ -428,7 +429,10 @@ function step() {
   const target = WALK.points[wpIndex];
   if (!target) { finish(); return; }
 
-  if (distanceM(here, target) <= ARRIVE_M) {           // arrived at a waypoint
+  const d = distanceM(here, target);
+  // Arrived: close enough, or we were near and are now walking past it.
+  if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6)) {
+    wpBest = Infinity; wpStall = 0;
     wpIndex++; renderProgress();
     if (target.stop) { showStop(target.stop, here); setWalkUI(true, "Stopping at " + target.stop.title + "."); schedule(wpIndex === 1 ? 5000 : STOP_MS); }
     else schedule(400);
@@ -437,7 +441,10 @@ function step() {
 
   $("caption").hidden = true;
   const want = bearing(here, target);
-  const link = chooseLink(pano.getLinks(), want, cameFrom) || chooseLink(pano.getLinks(), want, cameFrom, 110);
+  if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
+  if (wpStall > 10) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); schedule(300); return; }   // the streets don't lead there: go on to the next point
+  // Follow the street that points closest to where we are going; a side street is fine, turning back is not.
+  const link = chooseLink(pano.getLinks(), want, cameFrom) || chooseLink(pano.getLinks(), want, cameFrom, 150);
   if (link) {
     stepCount++;
     if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {   // a short look to the side, then walk on
