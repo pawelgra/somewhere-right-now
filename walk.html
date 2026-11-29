@@ -384,17 +384,19 @@ function turnTo(heading, done) {
    so Google plays its own transition. If that does not move us, switch the photo directly. */
 let stepCount = 0;
 function moveTo(link) {
-  cameFrom = pano.getPano();
-  const next = pano === panoA ? panoB : panoA, cur = pano;
-  next.setPov({ heading: link.heading, pitch: 0 }); next.setZoom(0);
-  next.setPano(link.pano);                        // loads behind the current view
-  // let the current view lean forward while the next photo loads, then blend into it
-  pushForward(() => {}, FADE_WAIT_MS);
-  setTimeout(() => {
-    pano = next;
-    next.getDiv().dataset.active = "true"; cur.getDiv().dataset.active = "false";
-    setTimeout(() => cur.setZoom(0), 900);
-  }, FADE_WAIT_MS);
+  const before = pano.getPano();
+  cameFrom = before;
+  const links = pano.getLinks() || [];
+  const arrows = [...$("street").querySelectorAll('[role="button"][aria-label^="Go "]')];
+  const idx = links.findIndex((l) => l.pano === link.pano);
+  const arrow = arrows.length === links.length ? arrows[idx] : null;
+  if (arrow) {
+    // Press Google's own arrow, exactly where a person would click, so Street View plays its real walking transition.
+    const r = arrow.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0, view: window };
+    ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((t) => arrow.dispatchEvent(t.startsWith("pointer") ? new PointerEvent(t, o) : new MouseEvent(t, o)));
+  }
+  setTimeout(() => { if (pano.getPano() === before) pano.setPano(link.pano); }, 1500);   // fallback if the arrow did not respond
 }
 
 /* Walk forward: gently zoom into the direction of travel, then step into the next photo.
@@ -445,7 +447,7 @@ function step() {
       schedule(3600);
       return;
     }
-    turnTo(link.heading, () => moveTo(link));
+    turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
     setWalkUI(true, "Walking towards the next stop.");
     schedule(STEP_MS);
   } else {
@@ -539,7 +541,7 @@ function placeAtStart() {
     pano.setPano(data.location.pano);
     pano.setPov({ heading: bearing(WALK.points[0], WALK.points[1]), pitch: 0 });
     pano.setVisible(true);
-    panoB.setPano(data.location.pano); panoB.setVisible(true);
+
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
     setWalkUI(false, "Ready. The guide walks for you. Touch the street to take over.");
@@ -549,15 +551,15 @@ function placeAtStart() {
 window.initStreet = () => {
   sv = new google.maps.StreetViewService();
   const opts = { visible: false, addressControl: false, fullscreenControl: false, motionTracking: false,
-    motionTrackingControl: false, panControl: false, zoomControl: false, linksControl: false, showRoadLabels: true, clickToGo: true };
+    motionTrackingControl: false, panControl: false, zoomControl: false, linksControl: true, showRoadLabels: true, clickToGo: true };
   // Two viewers on top of each other: the next photo loads in the hidden one, then we blend across. No hard cuts.
-  ["A", "B"].forEach((n) => { const d = document.createElement("div"); d.className = "sv"; d.dataset.active = String(n === "A"); $("street").appendChild(d); });
+  ["A"].forEach((n) => { const d = document.createElement("div"); d.className = "sv"; d.dataset.active = String(n === "A"); $("street").appendChild(d); });
   const divs = $("street").querySelectorAll(".sv");
   panoA = new google.maps.StreetViewPanorama(divs[0], opts);
-  panoB = new google.maps.StreetViewPanorama(divs[1], opts);
+  panoB = null;
   pano = panoA;
   panoA.addListener("pano_changed", () => onPanoChanged(panoA));
-  panoB.addListener("pano_changed", () => onPanoChanged(panoB));
+
   renderProgress();
   placeAtStart();
 };
