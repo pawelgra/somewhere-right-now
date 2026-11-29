@@ -498,6 +498,62 @@ const CITIES = [
 
 ];
 /* Take Me Somewhere: ?city=… or a random city, never the same one twice in a row. */
+/* ===================== Walks from A to B (about 15 minutes on foot) =====================
+   Famous, well-documented streets. Each stop names its Wikipedia article; the text shown is that article's summary. */
+const ROUTES = [
+  { id: "lisbon-baixa", city: "lisbon", title: "Rossio → Praça do Comércio", stops: [
+    { name: "Rossio", wiki: "Rossio", lat: 38.71395, lng: -9.13935 },
+    { lat: 38.71265, lng: -9.13910 },
+    { name: "Rua Augusta", wiki: "Rua Augusta", lat: 38.71050, lng: -9.13775 },
+    { name: "Rua Augusta Arch", wiki: "Rua Augusta Arch", lat: 38.70860, lng: -9.13670 },
+    { name: "Praça do Comércio", wiki: "Praça do Comércio", lat: 38.70740, lng: -9.13650 } ] },
+  { id: "porto-ribeira", city: "porto", title: "Avenida dos Aliados → Ribeira", stops: [
+    { name: "Avenida dos Aliados", wiki: "Avenida dos Aliados", lat: 41.14700, lng: -8.61100 },
+    { name: "São Bento station", wiki: "São Bento railway station", lat: 41.14560, lng: -8.61050 },
+    { name: "Rua das Flores", wiki: "Rua das Flores (Porto)", lat: 41.14400, lng: -8.61350 },
+    { lat: 41.14250, lng: -8.61360 },
+    { name: "Ribeira", wiki: "Ribeira (Porto)", lat: 41.14050, lng: -8.61300 } ] },
+  { id: "paris-marais", city: "paris", title: "Hôtel de Ville → Place des Vosges", stops: [
+    { name: "Hôtel de Ville", wiki: "Hôtel de Ville, Paris", lat: 48.85660, lng: 2.35220 },
+    { lat: 48.85720, lng: 2.35650 },
+    { name: "Rue Vieille-du-Temple", wiki: "Rue Vieille-du-Temple", lat: 48.85800, lng: 2.35800 },
+    { name: "Rue des Francs-Bourgeois", wiki: "Rue des Francs-Bourgeois", lat: 48.85830, lng: 2.36000 },
+    { name: "Musée Carnavalet", wiki: "Musée Carnavalet", lat: 48.85750, lng: 2.36250 },
+    { name: "Place des Vosges", wiki: "Place des Vosges", lat: 48.85560, lng: 2.36550 } ] },
+  { id: "krakow-royal", city: "krakow", title: "Barbican → Wawel", stops: [
+    { name: "Barbican", wiki: "Kraków Barbican", lat: 50.06550, lng: 19.94170 },
+    { name: "Floriańska Street", wiki: "Floriańska Street", lat: 50.06330, lng: 19.93950 },
+    { name: "St. Mary's Basilica", wiki: "St. Mary's Basilica, Kraków", lat: 50.06160, lng: 19.93930 },
+    { name: "Cloth Hall", wiki: "Sukiennice", lat: 50.06170, lng: 19.93730 },
+    { name: "Grodzka Street", wiki: "Grodzka Street", lat: 50.05800, lng: 19.93780 },
+    { name: "Wawel", wiki: "Wawel Castle", lat: 50.05450, lng: 19.93650 } ] },
+  { id: "edinburgh-mile", city: "edinburgh", title: "Castle → Canongate", stops: [
+    { name: "Edinburgh Castle", wiki: "Edinburgh Castle", lat: 55.94900, lng: -3.19600 },
+    { name: "The Hub", wiki: "The Hub (Edinburgh)", lat: 55.94880, lng: -3.19450 },
+    { name: "St Giles' Cathedral", wiki: "St Giles' Cathedral", lat: 55.94950, lng: -3.19100 },
+    { name: "John Knox House", wiki: "John Knox House", lat: 55.95050, lng: -3.18600 },
+    { name: "Canongate", wiki: "Canongate", lat: 55.95100, lng: -3.18100 } ] },
+  { id: "newyork-village", city: "newyork", title: "Washington Square → Christopher Street", stops: [
+    { name: "Washington Square", wiki: "Washington Square Park", lat: 40.73120, lng: -73.99710 },
+    { name: "MacDougal Street", wiki: "MacDougal Street", lat: 40.72950, lng: -74.00030 },
+    { name: "Bleecker Street", wiki: "Bleecker Street", lat: 40.72900, lng: -74.00120 },
+    { name: "Father Demo Square", wiki: "Father Demo Square", lat: 40.73070, lng: -74.00300 },
+    { name: "Christopher Street", wiki: "Christopher Street", lat: 40.73340, lng: -74.00270 },
+    { name: "Stonewall Inn", wiki: "Stonewall Inn", lat: 40.73380, lng: -74.00210 } ] },
+  { id: "naples-spaccanapoli", city: "naples", title: "Gesù Nuovo → Naples Cathedral", stops: [
+    { name: "Piazza del Gesù Nuovo", wiki: "Piazza del Gesù Nuovo", lat: 40.84660, lng: 14.25080 },
+    { name: "Santa Chiara", wiki: "Santa Chiara (Naples)", lat: 40.84670, lng: 14.25260 },
+    { name: "Piazza San Domenico Maggiore", wiki: "Piazza San Domenico Maggiore", lat: 40.84860, lng: 14.25460 },
+    { name: "Via San Gregorio Armeno", wiki: "Via San Gregorio Armeno", lat: 40.85040, lng: 14.25750 },
+    { name: "Naples Cathedral", wiki: "Naples Cathedral", lat: 40.85240, lng: 14.25970 } ] }
+];
+ROUTES.forEach((r) => {
+  r.cityObj = () => CITIES.find((c) => c.id === r.city);
+  let m = 0; for (let i = 1; i < r.stops.length; i++) m += (function (a, b) { const R = 6371000, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); })(r.stops[i - 1], r.stops[i]);
+  r.metres = m; r.minutes = Math.max(5, Math.round(m * 1.3 / 80));   // on foot: ~80 m a minute, streets are ~30% longer than a straight line
+});
+
 function pickCity(want) {
   let last = null; try { last = localStorage.getItem("srn-last-city"); } catch (e) {}
   const pool = CITIES.filter((c) => c.id !== last);
@@ -535,7 +591,8 @@ const $ = (id) => document.getElementById(id);
 function applyCity() {
   document.title = "Somewhere, right now. · " + WALK.city;
   $("eyebrow").textContent = WALK.city + ", " + WALK.country;
-  $("placeName").textContent = "Wandering from " + WALK.start.name;
+  $("placeName").textContent = ROUTE ? ROUTE.title : "Wandering from " + WALK.start.name;
+  $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · about " + ROUTE.minutes + " min on foot" : "");
   $("here").textContent = WALK.start.name + ", " + WALK.city;
   $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
   $("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
@@ -685,7 +742,12 @@ let trail = [], loopSteps = 0;   // recent positions, to notice walking in circl
 const counters = { pano: 0, lookup: 0, jump: 0, note: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
 
-function renderProgress() {}
+let ROUTE = null, wpIndex = 0;                     // a walk from A to B, or null when wandering
+function renderProgress() {
+  $("progress").innerHTML = "";
+  if (!ROUTE) return;
+  ROUTE.stops.forEach((p, i) => { const el = document.createElement("i"); el.dataset.done = String(i < wpIndex); $("progress").appendChild(el); });
+}
 function setWalkUI(on, stateText) {
   walking = on;
   $("walkLabel").textContent = on ? "Pause the walk" : (ended ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
@@ -820,6 +882,7 @@ function showNote(n, here) {
 
 function step() {
   if (!walking) return;
+  if (ROUTE) { routeStep(); return; }
   if (counters.pano >= WALK_MAX_PANOS) { finish(); return; }
   const here = posOf();
   visited.add(pano.getPano());
@@ -852,6 +915,64 @@ function step() {
   turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
   setWalkUI(true, choice.why);
   schedule(STEP_MS);
+}
+
+/* ===================== Walking a route: from stop to stop ===================== */
+const stopText = {};
+async function loadStopText(stop) {
+  if (!stop.wiki || stopText[stop.wiki] !== undefined) return;
+  stopText[stop.wiki] = null;
+  try {
+    const s = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(stop.wiki.replace(/ /g, "_"))).then((r) => r.json());
+    if (s && s.extract && s.type === "standard") stopText[stop.wiki] = { text: shortText(s.extract), url: s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page };
+  } catch (e) {}
+}
+function showStop(stop, here) {
+  const t = stopText[stop.wiki];
+  showNote({ title: stop.name, text: t ? t.text : "", url: t && t.url, at: stop }, here);
+}
+function routeStep() {
+  const here = posOf();
+  const target = ROUTE.stops[wpIndex];
+  if (!target) { finishRoute(); return; }
+  const d = distanceM(here, target);
+  if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6)) {           // arrived, or just walked past it
+    wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops();
+    if (target.name) { showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length); schedule(wpIndex === 1 ? 7000 : NOTE_MS + 3000); }
+    else schedule(400);
+    return;
+  }
+  $("caption").hidden = true;
+  const want = bearing(here, target);
+  if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
+  if (wpStall > 12) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // streets don't lead there: on to the next stop
+  const links = pano.getLinks();
+  const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150);
+  if (!link) { if (!(links || []).length) { jump(here, want); return; } wpIndex++; renderProgress(); mapStops(); schedule(300); return; }
+  stepCount++;
+  if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {
+    const side = Math.random() < 0.5 ? -1 : 1, h = pano.getPov().heading;
+    turnTo(h + side * GLANCE_DEG, () => setTimeout(() => { if (walking) turnTo(h); }, 1300));
+    schedule(3600); return;
+  }
+  const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
+  turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
+  setWalkUI(true, next ? "Walking to " + next.name + "." : "Walking.");
+  schedule(STEP_MS);
+}
+function finishRoute() {
+  ended = true; clearTimeout(tick);
+  const last = ROUTE.stops[ROUTE.stops.length - 1];
+  setWalkUI(false, "You made it to " + last.name + ". Pick another walk below.");
+}
+/* Move each stop onto the nearest street photo, so every stop can actually be walked to. */
+function snapStops(route) {
+  route.stops.forEach((pt, i) => {
+    if (i === 0 || pt.snapped) return;
+    sv.getPanorama({ location: { lat: pt.lat, lng: pt.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+      if (status === "OK" && data && data.location && data.location.latLng) { pt.lat = data.location.latLng.lat(); pt.lng = data.location.latLng.lng(); pt.snapped = true; mapStops(); }
+    });
+  });
 }
 
 /* No way on from this photo: find the nearest Google street photo ~25 m ahead. */
@@ -906,9 +1027,9 @@ function startOrPause() {
     return;
   }
   if (radioWasOn && !wantRadio) { wantRadio = true; radioFails = 0; startRadio(); }   // resume = both come back
-  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; placeAtStart(); return; }
+  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
   if (!wantRadio && !radioWasOn && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
-  setWalkUI(true, "Wandering.");
+  setWalkUI(true, ROUTE ? "Walking." : "Wandering.");
   step();
 }
 $("walkBtn").addEventListener("click", startOrPause);
@@ -959,15 +1080,23 @@ $("camClose").addEventListener("click", () => showCam(-1));
 
 /* Take me somewhere else: a new city in one click. The walk and the radio start straight away
    (the click itself lets the browser play sound, so no second click is needed). */
-function goToCity(id) {
+function goToCity(id, route) {
   clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
   showCam(-1);
-  WALK = pickCity(id || null);
-  try { history.replaceState(null, "", "?city=" + WALK.id); } catch (e) {}
+  WALK = pickCity(route ? route.city : (id || null));
+  ROUTE = route || null; wpIndex = 0; wpBest = Infinity; wpStall = 0;
+  if (ROUTE) {
+    const a = ROUTE.stops[0], b = ROUTE.stops[1];
+    WALK.start = { name: a.name, lat: a.lat, lng: a.lng, heading: bearing(a, b) };
+    ROUTE.stops.forEach(loadStopText);
+    if (sv) snapStops(ROUTE);
+  }
+  try { history.replaceState(null, "", ROUTE ? "?walk=" + ROUTE.id : "?city=" + WALK.id); } catch (e) {}
   ended = false; counters.pano = 0; $("cPano").textContent = "0";
   visited.clear(); seenNotes.clear(); trail = []; loopSteps = 0; pendingNote = null; cameFrom = null; sinceTurn = 0; walkDir = WALK.start.heading;
   applyCity();
   stopRadio(); radioIdx = 0; radioFails = 0; wantRadio = true; startRadio();
+  renderProgress(); mapStops();
   if (pano && sv) { setWalkUI(false, "Going to " + WALK.city + "…"); placeAtStart(true); }
   renderCards();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -987,28 +1116,55 @@ async function cityThumb(c) {
   return thumbs[c.id];
 }
 const localTime = (tz) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date());
+function makeCard(label, title, sub, tz, thumbOf, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "card"; b.dataset.tz = tz;
+  b.setAttribute("aria-label", label);
+  b.innerHTML = '<span class="noimg"></span><span class="t"><b></b><small></small><span class="clock"></span></span>';
+  b.querySelector("b").textContent = title;
+  b.querySelector("small").textContent = sub;
+  b.querySelector(".clock").textContent = localTime(tz);
+  b.addEventListener("click", onClick);
+  thumbOf.then((src) => { if (!src) return; const img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = src; b.querySelector(".noimg").replaceWith(img); });
+  return b;
+}
+/* Two walks from A to B, then cities to wander in. */
 function renderCards() {
-  const others = CITIES.filter((c) => c.id !== WALK.id).sort(() => Math.random() - 0.5).slice(0, 6);
   $("cards").innerHTML = "";
+  const routes = ROUTES.filter((r) => !ROUTE || r.id !== ROUTE.id).sort(() => Math.random() - 0.5).slice(0, 2);
+  for (const r of routes) {
+    const c = r.cityObj();
+    $("cards").appendChild(makeCard("Walk " + r.title + " in " + c.city, r.title, c.city + " · " + r.minutes + " min walk", c.tz,
+      cityThumb({ id: "stop:" + r.stops[0].wiki, city: r.stops[0].wiki }), () => goToCity(null, r)));
+  }
+  const others = CITIES.filter((c) => c.id !== WALK.id).sort(() => Math.random() - 0.5).slice(0, 4);
   for (const c of others) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "card"; b.dataset.tz = c.tz;
-    b.setAttribute("aria-label", "Walk in " + c.city + ", " + c.country);
-    b.innerHTML = '<span class="noimg"></span><span class="t"><b></b><small></small><span class="clock"></span></span>';
-    b.querySelector("b").textContent = c.city;
-    b.querySelector("small").textContent = c.country + " · " + c.radio[0].name;
-    b.querySelector(".clock").textContent = localTime(c.tz);
-    b.addEventListener("click", () => goToCity(c.id));
-    cityThumb(c).then((src) => { if (!src) return; const img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = src; b.querySelector(".noimg").replaceWith(img); });
-    $("cards").appendChild(b);
+    $("cards").appendChild(makeCard("Wander in " + c.city + ", " + c.country, c.city, c.country + " · " + c.radio[0].name, c.tz, cityThumb(c), () => goToCity(c.id)));
   }
 }
 setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
-[...CITIES].sort((a, b) => a.city.localeCompare(b.city)).forEach((c) => {
-  const o = document.createElement("option"); o.value = c.id; o.textContent = c.city + ", " + c.country; $("citySelect").appendChild(o);
+{
+  const gW = document.createElement("optgroup"); gW.label = "Walks, about 15 min";
+  ROUTES.forEach((r) => { const o = document.createElement("option"); o.value = "walk:" + r.id; o.textContent = r.cityObj().city + ": " + r.title; gW.appendChild(o); });
+  const gC = document.createElement("optgroup"); gC.label = "Wander in a city";
+  [...CITIES].sort((a, b) => a.city.localeCompare(b.city)).forEach((c) => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.city + ", " + c.country; gC.appendChild(o); });
+  $("citySelect").append(gW, gC);
+}
+$("citySelect").addEventListener("change", (e) => {
+  const v = e.target.value; e.target.value = "";
+  if (v.startsWith("walk:")) goToCity(null, ROUTES.find((r) => r.id === v.slice(5))); else if (v) goToCity(v);
 });
-$("citySelect").addEventListener("change", (e) => { const id = e.target.value; e.target.value = ""; if (id) goToCity(id); });
+/* Opened with ?walk=…: start on that route. */
+(() => {
+  const w = new URLSearchParams(location.search).get("walk"), r = ROUTES.find((x) => x.id === w);
+  if (!r) return;
+  ROUTE = r; WALK = pickCity(r.city);
+  const a = r.stops[0], b = r.stops[1];
+  WALK.start = { name: a.name, lat: a.lat, lng: a.lng, heading: bearing(a, b) };
+  r.stops.forEach(loadStopText);
+})();
 applyCity();
+renderProgress();
 renderCards();
 function setCinema(on) {
   document.body.classList.toggle("cinema", on);
@@ -1080,7 +1236,7 @@ function placeAtStart(autostart) {
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
     setWalkUI(false, "");
-    if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, "Wandering."); step(); } }, 1500);
+    if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, ROUTE ? "Walking." : "Wandering."); step(); } }, 1500);
   });
 }
 
@@ -1109,6 +1265,20 @@ function initMap() {
   panoA.addListener("pov_changed", () => { const ic = meMarker.getIcon(); ic.rotation = panoA.getPov().heading; meMarker.setIcon(ic); });
   $("mapbox").addEventListener("toggle", () => { if ($("mapbox").open && meMarker.getPosition()) map.setCenter(meMarker.getPosition()); });
 }
+let stopMarkers = [], plannedLine = null;
+function mapStops() {
+  if (!map) return;
+  stopMarkers.forEach((m) => m.setMap(null)); stopMarkers = [];
+  if (plannedLine) plannedLine.setMap(null); plannedLine = null;
+  if (!ROUTE) return;
+  plannedLine = new google.maps.Polyline({ map, path: ROUTE.stops.map((s) => ({ lat: s.lat, lng: s.lng })), strokeOpacity: 0,
+    icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.6, strokeColor: "#8a94a3", scale: 2 }, offset: "0", repeat: "10px" }] });
+  ROUTE.stops.forEach((st, i) => {
+    if (!st.name) return;
+    stopMarkers.push(new google.maps.Marker({ map, position: { lat: st.lat, lng: st.lng }, title: st.name, clickable: false, zIndex: 1,
+      icon: { path: google.maps.SymbolPath.CIRCLE, scale: 5, fillColor: i < wpIndex ? "#f2b84b" : "#11161d", fillOpacity: 1, strokeColor: "#f2b84b", strokeWeight: 2 } }));
+  });
+}
 function mapAt(p) {
   if (!map) return;
   const ll = p.getPosition(); if (!ll) return;
@@ -1132,6 +1302,7 @@ window.initStreet = () => {
   panoA.addListener("pano_changed", () => onPanoChanged(panoA));
   panoA.addListener("position_changed", () => mapAt(panoA));
   initMap();
+  if (ROUTE) { snapStops(ROUTE); mapStops(); }
 
   placeAtStart();
 };
