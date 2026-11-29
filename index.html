@@ -160,6 +160,9 @@ body.cinema #map { height: 200px; }
 .timeline li[data-state="next"]::before { border-color: var(--sodium); box-shadow: 0 0 0 4px rgba(242,184,75,.18); }
 .timeline li[data-state="done"], .timeline li[data-state="next"] { color: var(--fog); }
 .timeline li[data-state="next"] { font-weight: 600; }
+.timeline button { all: unset; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 4px; border-radius: 4px; }
+.timeline button:hover { color: var(--sodium); }
+.timeline button:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
 .timeline span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 4px; }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
@@ -731,6 +734,7 @@ const FADE_WAIT_MS = 1400;   // time for the next photo to load before we blend 
 const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ROUTE_STEP_MS = 2700;  // on a walk from A to B: brisker between stops
+const FF_STEP_MS = 1200;     // skipping ahead to a stop: quick steps, same smooth moves
 const LOOK_MS = 16000;       // at a stop: a slow look all around
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
@@ -897,6 +901,7 @@ let trail = [], loopSteps = 0;   // recent positions, to notice walking in circl
 const counters = { pano: 0, lookup: 0, jump: 0, note: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
 
+let ffTo = -1, hopWait = 0;                      // fast-forward target stop; steps to wait before another hop
 let ROUTE = null, wpIndex = 0;                     // a walk from A to B, or null when wandering
 function renderRouteStops() {
   const ol = $("timeline"); ol.innerHTML = "";
@@ -907,10 +912,22 @@ function renderRouteStops() {
     const li = document.createElement("li"); li.innerHTML = "<span></span>"; li.firstChild.textContent = s.name; li.title = s.name;
     li.dataset.state = i < wpIndex ? "done" : next ? (next = false, "next") : "";
     if (li.dataset.state === "next") li.setAttribute("aria-current", "step");
+    if (i >= wpIndex) {
+      li.innerHTML = '<button type="button"></button>'; li.firstChild.textContent = s.name;
+      li.firstChild.setAttribute("aria-label", "Go on to " + s.name);
+      li.firstChild.addEventListener("click", () => fastForward(i));
+    }
     ol.appendChild(li);
   });
 }
 function renderProgress() { renderRouteStops(); }
+/* Click a stop ahead on the timeline: walk there with quick steps (no teleport), then look around as usual. */
+function fastForward(i) {
+  if (!ROUTE || i < wpIndex) return;
+  ffTo = i; cancelAnimationFrame(turnAnim); $("caption").hidden = true;
+  setWalkUI(true, "Heading on to " + ROUTE.stops[i].name + ".");
+  if (!walking) startOrPause(); else schedule(200);
+}
 function setWalkUI(on, stateText) {
   walking = on;
   $("walkLabel").textContent = on ? "Pause the walk" : (ended ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
@@ -1115,6 +1132,9 @@ function routeStep() {
   // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
   if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)) {
     wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops();
+    const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
+    if (ffTo >= 0 && ffTo < wpIndex) ffTo = -1;
+    if (target.name && passing) { schedule(FF_STEP_MS); return; }
     if (target.name) {
       showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length);
       const ms = wpIndex === 1 ? 9000 : LOOK_MS; lookAround(ms); schedule(ms + 900);
@@ -1125,15 +1145,27 @@ function routeStep() {
   $("caption").hidden = true;
   const want = bearing(here, target);
   if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
+  if (hopWait > 0) hopWait--;
+  if (wpStall >= 6 && d >= 140 && !hopWait) { hopToward(here, want, target, d); return; }   // going round in a square or a park: a short hop towards the stop
   if (wpStall > 12) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // streets don't lead there: on to the next stop
   const links = pano.getLinks();
-  const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150);
-  if (!link) { if (!(links || []).length) { jump(here, want); return; } wpIndex++; renderProgress(); mapStops(); schedule(300); return; }
+  const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);   // dead end: turn back
+  if (!link) { jump(here, want); return; }
   stepCount++;
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
   turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
   setWalkUI(true, next ? "Walking to " + next.name + "." : "Walking.");
-  schedule(ROUTE_STEP_MS);
+  schedule(ffTo >= wpIndex ? FF_STEP_MS : ROUTE_STEP_MS);
+}
+function hopToward(here, want, target, d) {
+  bump("lookup");
+  sv.getPanorama({ location: pointAt(here, want, 50), radius: 50, sources: [google.maps.StreetViewSource.GOOGLE] }, (data, status) => {
+    if (!walking) return;
+    const ok = status === "OK" && data && data.location && data.location.pano !== pano.getPano() &&
+      distanceM({ lat: data.location.latLng.lat(), lng: data.location.latLng.lng() }, target) < d - 10;
+    if (ok) { bump("jump"); cameFrom = null; wpStall = 0; pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 }); schedule(ROUTE_STEP_MS); }
+    else { hopWait = 4; schedule(300); }
+  });
 }
 function finishRoute() {
   ended = true; clearTimeout(tick);
@@ -1202,7 +1234,7 @@ function startOrPause() {
     return;
   }
   if (radioWasOn && !wantRadio) { wantRadio = true; radioFails = 0; startRadio(); }   // resume = both come back
-  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
+  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; ffTo = -1; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
   if (!wantRadio && !radioWasOn && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
   setWalkUI(true, ROUTE ? "Walking." : "Wandering.");
   step();
@@ -1259,7 +1291,7 @@ function goToCity(id, route) {
   clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
   showCam(-1);
   WALK = pickCity(route ? route.city : (id || null));
-  ROUTE = route || null; wpIndex = 0; wpBest = Infinity; wpStall = 0;
+  ROUTE = route || null; wpIndex = 0; ffTo = -1; hopWait = 0; wpBest = Infinity; wpStall = 0;
   if (ROUTE) {
     const a = ROUTE.stops[0], b = ROUTE.stops[1];
     WALK.start = { name: a.name, lat: a.lat, lng: a.lng, heading: bearing(a, b) };
