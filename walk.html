@@ -264,6 +264,7 @@ const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
+const MONTHLY_PANO_CAP = 4500; // this browser, this calendar month: under Google's 5,000 free
 const DAILY_PANO_CAP = 400;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
 
 const $ = (id) => document.getElementById(id);
@@ -565,7 +566,11 @@ function dailyCount(add) {
   const day = new Date().toISOString().slice(0, 10);
   let n = 0;
   try { const v = JSON.parse(localStorage.getItem("srn-pano-day") || "{}"); n = v.day === day ? v.n : 0; n += add; localStorage.setItem("srn-pano-day", JSON.stringify({ day, n })); } catch (e) {}
-  return n;
+  // Monthly cap too, so a month of testing stays inside Google's free 5,000 even if every step is billed.
+  const month = day.slice(0, 7);
+  let m = 0;
+  try { const v = JSON.parse(localStorage.getItem("srn-pano-month") || "{}"); m = v.month === month ? v.n : 0; m += add; localStorage.setItem("srn-pano-month", JSON.stringify({ month, n: m })); } catch (e) {}
+  return m >= MONTHLY_PANO_CAP ? Math.max(n, DAILY_PANO_CAP) : n;
 }
 function onPanoChanged(p) {
   bump("pano");
