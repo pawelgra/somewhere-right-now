@@ -572,6 +572,7 @@ async function loadWeather() {
 
 /* ===================== Radio (same as index.html, simplified) ===================== */
 const audio = $("audio"); audio.volume = 0.8;
+let radioGen = 0, playingGen = -1;
 let wantRadio = false, radioIdx = 0, radioFails = 0, stallTimer = null;
 /* Station buttons: every station is from the same city as the street. */
 function radioFailed() { radioFails++; radioIdx = (radioIdx + 1) % WALK.radio.length; startRadio(); }
@@ -590,17 +591,26 @@ function startRadio() {
   const s = WALK.radio[radioIdx];
   [...$("stations").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === radioIdx)));
   $("stationName").textContent = s.name; $("stationAbout").textContent = s.about;
-  setRadioStatus("Tuning in…");
+  setRadioStatus(radioFails ? "Previous station didn't answer. Tuning in to " + s.name + "…" : "Tuning in…");
+  radioGen++;
   audio.src = s.url;
   const p = audio.play();
   if (p && p.catch) p.catch((err) => { if (err && err.name === "NotAllowedError") { wantRadio = false; setPlayingUI(false); setRadioStatus("Press play to hear " + WALK.city + " right now."); } });
   clearTimeout(stallTimer);
-  stallTimer = setTimeout(() => { if (wantRadio && audio.readyState < 3) radioFailed(); }, 12000);
+  const gen = radioGen;
+  stallTimer = setTimeout(() => { if (wantRadio && gen === radioGen && playingGen !== gen) radioFailed(); }, 20000);
 }
 function stopRadio() { clearTimeout(stallTimer); audio.pause(); audio.removeAttribute("src"); audio.load(); }
-audio.addEventListener("playing", () => { clearTimeout(stallTimer); setPlayingUI(true); setRadioStatus("Live from " + WALK.city); });
+audio.addEventListener("playing", () => { playingGen = radioGen; clearTimeout(stallTimer); setPlayingUI(true); setRadioStatus("Live from " + WALK.city); });
 audio.addEventListener("waiting", () => { if (wantRadio) setRadioStatus("Buffering…"); });
-audio.addEventListener("error", () => { if (wantRadio && audio.getAttribute("src")) radioFailed(); });
+/* Only a real failure of the station we asked for moves to the next station of the same city.
+   (Clearing the old stream when changing city also fires an "error"; that one is ignored.) */
+audio.addEventListener("error", () => {
+  const e = audio.error;
+  if (!wantRadio || !audio.getAttribute("src") || (e && /empty src/i.test(e.message || ""))) return;
+  if (audio.currentSrc && audio.currentSrc !== new URL(audio.getAttribute("src"), location.href).href) return;
+  radioFailed();
+});
 $("playBtn").addEventListener("click", () => {
   if (wantRadio) { wantRadio = false; stopRadio(); setPlayingUI(false); setRadioStatus("Paused."); }
   else { wantRadio = true; radioFails = 0; startRadio(); }
@@ -723,6 +733,24 @@ function wanderChoice(links, here) {
   return { link: best, why };
 }
 
+/* Only real places you can see from the street: buildings, squares, streets, churches, parks…
+   Not people, companies, events, crimes, transport stops or lists. */
+const NOTE_SKIP = /^(list of|murder of|death of|killing of|assassination|shooting|bombing|attack|siege|battle|fire of|\d{4} )|station|metro|tram stop|bus stop|\(restaurant\)|hotel|embassy|consulate|company|bank\b|ltd|inc\.?$/i;
+const NOTE_PLACE = /\b(church|cathedral|basilica|chapel|mosque|temple|synagogue|shrine|monastery|convent|abbey|square|plaza|piazza|praça|platz|street|avenue|boulevard|lane|alley|road|park|garden|museum|gallery|palace|castle|fort|fortress|tower|bridge|market|bazaar|monument|statue|memorial|fountain|theatre|theater|opera|concert hall|building|house|mansion|villa|gate|arch|library|university|college|school|hall|neighbourhood|neighborhood|district|quarter|harbour|harbor|port|pier|quay|lighthouse|cemetery|landmark|historic|heritage|skyscraper|stadium|arena|canal|wharf|promenade|beach|hill|viewpoint)\b/i;
+const NOTE_PERSON = /\b(born|died|was an?|is an? (american|british|french|portuguese|dutch|italian|spanish|german|polish|singer|actor|actress|writer|politician|footballer|businessman|artist|painter|musician|band|company|organisation|organization|newspaper|magazine|record label|film|album|song|television)|footballer|politician|singer|actor|actress|novelist|company|corporation|band\b|album|film\b|newspaper|political party|football club|election|protest|riot)\b/i;
+function isPlaceNote(s) {
+  if (!s || s.type !== "standard" || !s.extract || !s.coordinates) return false;
+  const first = (s.description || "") + " " + s.extract.slice(0, 160);
+  return NOTE_PLACE.test(first) && !NOTE_PERSON.test(s.description || "") && !NOTE_PERSON.test(s.extract.slice(0, 100));
+}
+/* One or two whole sentences, never cut inside "St." or "c. 1750". */
+function shortText(t) {
+  const parts = t.replace(/\s+/g, " ").split(/(?<!\b(?:St|Mt|Dr|Mr|Mrs|Ms|Sr|Jr|Av|Ave|No|c|ca|approx)\.)(?<=[.!?])\s+(?=[A-Z"“(])/);
+  let out = "";
+  for (const p of parts) { if ((out + " " + p).length > 260 && out) break; out = (out + " " + p).trim(); if (out.length > 120) break; }
+  return out;
+}
+
 /* Notes: a short Wikipedia line about a place we are walking past. Looked up in the background. */
 async function lookForNote(here) {
   if (noteBusy || pendingNote) return;
@@ -730,13 +758,17 @@ async function lookForNote(here) {
   try {
     const g = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=" + here.lat.toFixed(5) + "%7C" + here.lng.toFixed(5) +
       "&gsradius=" + NOTE_RADIUS_M + "&gslimit=8&format=json&origin=*").then((r) => r.json());
-    const hit = ((g.query && g.query.geosearch) || []).find((x) => !seenNotes.has(x.pageid) && !/station|stop\b|\(restaurant\)|hotel/i.test(x.title));
-    if (!hit) return;
-    seenNotes.add(hit.pageid);
-    const sum = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title.replace(/ /g, "_"))).then((r) => r.json());
-    if (!sum.extract || sum.type === "disambiguation") return;
-    const text = (sum.extract.match(/[^.!?]+[.!?]+/g) || [sum.extract]).slice(0, 2).join("").trim();
-    pendingNote = { title: sum.title, text, url: sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page, at: { lat: hit.lat, lng: hit.lon } };
+    const cityId = WALK.id;
+    const hits = ((g.query && g.query.geosearch) || []).filter((x) => !seenNotes.has(x.pageid) && !NOTE_SKIP.test(x.title));
+    let sum = null, hit = null;
+    for (const h of hits.slice(0, 4)) {
+      seenNotes.add(h.pageid);
+      const s = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(h.title.replace(/ /g, "_"))).then((r) => r.json());
+      if (isPlaceNote(s)) { sum = s; hit = h; break; }
+    }
+    if (!sum || cityId !== WALK.id) return;        // nothing worth a stop, or we already moved to another city
+    const text = shortText(sum.extract);
+    pendingNote = { city: cityId, title: sum.title, text, url: sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page, at: { lat: hit.lat, lng: hit.lon } };
   } catch (e) { /* no note this time; the walk goes on */ }
   finally { noteBusy = false; }
 }
@@ -758,7 +790,7 @@ function step() {
 
   if (pendingNote) {                                   // a place worth a look: stop, turn to it, read
     const n = pendingNote; pendingNote = null;
-    if (distanceM(here, n.at) < NOTE_RADIUS_M + 20) { showNote(n, here); setWalkUI(true, "Passing " + n.title + "."); schedule(NOTE_MS); return; }
+    if (n.city === WALK.id && distanceM(here, n.at) < NOTE_RADIUS_M + 20) { showNote(n, here); setWalkUI(true, "Passing " + n.title + "."); schedule(NOTE_MS); return; }
   }
   $("caption").hidden = true;
 
