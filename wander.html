@@ -286,7 +286,182 @@ const CITIES = [
     starts: [
       { name: "Rue Montorgueil", lat: 48.86410, lng: 2.34690, heading: 0 },
       { name: "Le Marais", lat: 48.85700, lng: 2.36200, heading: 270 },
-      { name: "Rue Mouffetard", lat: 48.84250, lng: 2.34980, heading: 180 } ] }
+      { name: "Rue Mouffetard", lat: 48.84250, lng: 2.34980, heading: 180 } ] },
+  { id: "krakow", city: "Kraków", country: "Poland", tz: "Europe/Warsaw", lat: 50.0614, lon: 19.9372,
+    radio: [
+      { name: "RMF FM", about: "National radio, broadcast from Kraków", url: "https://rs101-krk.rmfstream.pl/rmf_fm" },
+      { name: "Radio Plus Kraków", about: "Local radio (106.1)", url: "https://waw.ic.smcdn.pl/4070-1.mp3" } ],
+    starts: [
+      { name: "Floriańska", lat: 50.06355, lng: 19.93886, heading: 180 },
+      { name: "Kazimierz", lat: 50.05181, lng: 19.94742, heading: 0 },
+      { name: "Grodzka", lat: 50.05806, lng: 19.93805, heading: 180 } ] },
+  { id: "naples", city: "Naples", country: "Italy", tz: "Europe/Rome", lat: 40.8518, lon: 14.2681,
+    radio: [
+      { name: "Radio Kiss Kiss", about: "Broadcast from Naples", url: "https://kk.fluidstream.eu/KissKiss1.mp3" },
+      { name: "Radio CRC", about: "Neapolitan radio", url: "https://stream9.xdevel.com/audio2s975936-745/stream/icecast.audio" },
+      { name: "Radio Napoli Doc", about: "Neapolitan songs, from Naples", url: "https://ice08.fluidstream.net/RadioNapoli.aac" } ],
+    starts: [
+      { name: "Spaccanapoli", lat: 40.84962, lng: 14.25615, heading: 90 },
+      { name: "Via dei Tribunali", lat: 40.8515, lng: 14.25723, heading: 90 },
+      { name: "Via Toledo", lat: 40.84201, lng: 14.24903, heading: 0 } ] },
+  { id: "reykjavik", city: "Reykjavík", country: "Iceland", tz: "Atlantic/Reykjavik", lat: 64.1466, lon: -21.9426,
+    radio: [
+      { name: "Útvarp Saga", about: "Talk radio, broadcast from Reykjavík", url: "https://stream.utvarpsaga.is/Hljodver" } ],
+    starts: [
+      { name: "Laugavegur", lat: 64.14325, lng: -21.9262, heading: 100 },
+      { name: "Skólavörðustígur", lat: 64.14377, lng: -21.93047, heading: 135 },
+      { name: "Austurstræti", lat: 64.14779, lng: -21.93967, heading: 90 } ] },
+  { id: "istanbul", city: "Istanbul", country: "Türkiye", tz: "Europe/Istanbul", lat: 41.0082, lon: 28.9784,
+    radio: [
+      { name: "Kalp FM", about: "Broadcast from Istanbul", url: "https://yayin.kalpfm.com:8080/" },
+      { name: "İstanbul'un Sesi 91.8", about: "Local radio, Istanbul", url: "https://yayin.radyomadyo.com:9180/stream" },
+      { name: "Radyo Mars", about: "Broadcast from Istanbul", url: "https://yayin.radyomadyo.com:9400/stream" } ],
+    starts: [
+      { name: "İstiklal Caddesi", lat: 41.0341, lng: 28.97771, heading: 30 },
+      { name: "Balat", lat: 41.02943, lng: 28.94754, heading: 300 },
+      { name: "Moda", lat: 40.98789, lng: 29.02636, heading: 180 } ] },
+  { id: "tbilisi", city: "Tbilisi", country: "Georgia", tz: "Asia/Tbilisi", lat: 41.7151, lon: 44.8271,
+    radio: [
+      { name: "Radio Palitra", about: "Broadcast from Tbilisi", url: "https://radiostream.palitra.ge/stream.mp3" } ],
+    starts: [
+      { name: "Old Tbilisi", lat: 41.68979, lng: 44.80744, heading: 0 },
+      { name: "Rustaveli Avenue", lat: 41.69988, lng: 44.79684, heading: 330 },
+      { name: "Aghmashenebeli Avenue", lat: 41.71212, lng: 44.7979, heading: 20 } ] },
+  { id: "porto", city: "Porto", country: "Portugal", tz: "Europe/Lisbon", lat: 41.1579, lon: -8.6291,
+    radio: [
+      { name: "Rádio NoAr", about: "Local radio, Porto", url: "https://radios.justweb.pt/8034/stream" },
+      { name: "MFM", about: "Local radio, Porto", url: "https://radios.justweb.pt/8074/stream" } ],
+    starts: [
+      { name: "Ribeira", lat: 41.1404, lng: -8.61301, heading: 270 },
+      { name: "Rua das Flores", lat: 41.14404, lng: -8.61347, heading: 0 },
+      { name: "Rua de Santa Catarina", lat: 41.14897, lng: -8.60608, heading: 0 } ] },
+  { id: "edinburgh", city: "Edinburgh", country: "Scotland", tz: "Europe/London", lat: 55.9533, lon: -3.1883,
+    radio: [
+      { name: "Forth 1", about: "Local radio, Edinburgh", url: "https://stream-al.hellorayo.co.uk/forth1.aac?direct=true" },
+      { name: "EHFM", about: "Community radio, Edinburgh", url: "https://ehfm.out.airtime.pro/ehfm_a" } ],
+    starts: [
+      { name: "Royal Mile", lat: 55.94963, lng: -3.18991, heading: 90 },
+      { name: "Grassmarket", lat: 55.94757, lng: -3.19602, heading: 90 } ] },
+  { id: "bangkok", city: "Bangkok", country: "Thailand", tz: "Asia/Bangkok", lat: 13.7563, lon: 100.5018,
+    radio: [
+      { name: "Top Radio 93.5", about: "Broadcast from Bangkok", url: "https://a10.asurahosting.com:8250/radio.mp3" },
+      { name: "Bangkok Community Radio", about: "Community radio, Bangkok", url: "https://bcr.radiocult.fm/stream" } ],
+    starts: [
+      { name: "Yaowarat", lat: 13.74056, lng: 100.50955, heading: 90 },
+      { name: "Phra Athit", lat: 13.76214, lng: 100.49516, heading: 0 },
+      { name: "Khao San", lat: 13.75885, lng: 100.49741, heading: 90 } ] },
+  { id: "singapore", city: "Singapore", country: "Singapore", tz: "Asia/Singapore", lat: 1.2903, lon: 103.8519,
+    radio: [
+      { name: "CNA938", about: "News radio, Singapore", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/938NOW_PREM.aac" },
+      { name: "Class 95", about: "Music radio, Singapore", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95_PREM.aac" },
+      { name: "Gold 905", about: "Music radio, Singapore", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/GOLD905_PREM.aac" } ],
+    starts: [
+      { name: "Chinatown", lat: 1.28359, lng: 103.84401, heading: 90 },
+      { name: "Kampong Glam", lat: 1.30118, lng: 103.85818, heading: 45 },
+      { name: "Joo Chiat", lat: 1.31116, lng: 103.90115, heading: 0 } ] },
+  { id: "hanoi", city: "Hanoi", country: "Vietnam", tz: "Asia/Ho_Chi_Minh", lat: 21.0278, lon: 105.8342,
+    radio: [
+      { name: "Hà Nội Community Radio", about: "Community radio, Hanoi", url: "https://ha-noi-community-radio.radiocult.fm/stream" } ],
+    starts: [
+      { name: "Hàng Bạc", lat: 21.034, lng: 105.85205, heading: 90 },
+      { name: "Tạ Hiện", lat: 21.03548, lng: 105.85194, heading: 0 },
+      { name: "Hoàn Kiếm Lake", lat: 21.02998, lng: 105.85386, heading: 180 } ] },
+  { id: "newyork", city: "New York", country: "USA", tz: "America/New_York", lat: 40.7128, lon: -74.006,
+    radio: [
+      { name: "WNYC 93.9", about: "Public radio, New York", url: "https://fm939.wnyc.org/wnycfm-web" },
+      { name: "WFUV 90.7", about: "Public radio, the Bronx", url: "https://onair.wfuv.org/onair-hi" } ],
+    starts: [
+      { name: "Greenwich Village", lat: 40.73001, lng: -74.00204, heading: 45 },
+      { name: "Chinatown", lat: 40.71546, lng: -73.99797, heading: 340 } ] },
+  { id: "neworleans", city: "New Orleans", country: "USA", tz: "America/Chicago", lat: 29.9511, lon: -90.0715,
+    radio: [
+      { name: "WWOZ 90.7", about: "Jazz and heritage radio, New Orleans", url: "https://wwoz-sc.streamguys1.com/wwoz-hi.mp3" },
+      { name: "WRNO 99.5", about: "News talk, New Orleans", url: "https://stream.revma.ihrhls.com/zc1033" } ],
+    starts: [
+      { name: "French Quarter", lat: 29.95812, lng: -90.06496, heading: 45 },
+      { name: "Frenchmen Street", lat: 29.964, lng: -90.0578, heading: 45 },
+      { name: "Magazine Street", lat: 29.92377, lng: -90.0869, heading: 240 } ] },
+  { id: "sanfrancisco", city: "San Francisco", country: "USA", tz: "America/Los_Angeles", lat: 37.7749, lon: -122.4194,
+    radio: [
+      { name: "KQED 88.5", about: "Public radio, San Francisco", url: "https://streams.kqed.org/kqedradio" },
+      { name: "KALX 90.7", about: "College radio, Berkeley", url: "https://stream.kalx.berkeley.edu:8443/kalx-128.mp3" } ],
+    starts: [
+      { name: "Mission", lat: 37.76004, lng: -122.42139, heading: 0 },
+      { name: "Haight-Ashbury", lat: 37.77, lng: -122.44697, heading: 270 } ] },
+  { id: "montreal", city: "Montreal", country: "Canada", tz: "America/Toronto", lat: 45.5017, lon: -73.5673,
+    radio: [
+      { name: "CKOI", about: "Broadcast from Montreal", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CKOIFMAAC_SC.aac" },
+      { name: "CJAD 800", about: "News talk, Montreal", url: "https://26733.live.streamtheworld.com/CJADAM_SC" },
+      { name: "BPM 91,9", about: "Broadcast from Montreal", url: "https://18103.live.streamtheworld.com/CKLXFMAAC.aac" } ],
+    starts: [
+      { name: "Old Montreal", lat: 45.50797, lng: -73.55303, heading: 45 },
+      { name: "Plateau", lat: 45.52109, lng: -73.57488, heading: 330 },
+      { name: "Mile End", lat: 45.52388, lng: -73.60017, heading: 45 } ] },
+  { id: "mexicocity", city: "Mexico City", country: "Mexico", tz: "America/Mexico_City", lat: 19.4326, lon: -99.1332,
+    radio: [
+      { name: "El Fonógrafo 690 AM", about: "Broadcast from Mexico City", url: "https://14543.live.streamtheworld.com:443/XEN_AMAAC.aac" },
+      { name: "Radio Red", about: "Broadcast from Mexico City", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/XERED_AMAAC.aac" } ],
+    starts: [
+      { name: "Coyoacán", lat: 19.34829, lng: -99.16704, heading: 90 },
+      { name: "Centro Histórico", lat: 19.43372, lng: -99.13797, heading: 270 },
+      { name: "Roma", lat: 19.41794, lng: -99.16197, heading: 90 } ] },
+  { id: "buenosaires", city: "Buenos Aires", country: "Argentina", tz: "America/Argentina/Buenos_Aires", lat: -34.6037, lon: -58.3816,
+    radio: [
+      { name: "Radio Mitre 790", about: "News radio, Buenos Aires", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/AM790_56AAC.aac" },
+      { name: "Rock & Pop 95.9", about: "Broadcast from Buenos Aires", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/ROCKANDPOPAAC.aac" },
+      { name: "Metro 95.1", about: "Broadcast from Buenos Aires", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/METRO.mp3" } ],
+    starts: [
+      { name: "San Telmo", lat: -34.62051, lng: -58.37209, heading: 0 },
+      { name: "La Boca", lat: -34.63897, lng: -58.36297, heading: 0 },
+      { name: "Palermo Soho", lat: -34.58807, lng: -58.43012, heading: 0 } ] },
+  { id: "valparaiso", city: "Valparaíso", country: "Chile", tz: "America/Santiago", lat: -33.0472, lon: -71.6127,
+    radio: [
+      { name: "Radio USM", about: "University radio, Valparaíso", url: "https://stream99.usastreams.com:8012/stream" },
+      { name: "Star Radio", about: "Broadcast from Valparaíso", url: "https://stream.zeno.fm/sowa6evoo9kvv" } ],
+    starts: [
+      { name: "Cerro Alegre", lat: -33.0425, lng: -71.62695, heading: 90 },
+      { name: "Cerro Concepción", lat: -33.04201, lng: -71.62556, heading: 0 },
+      { name: "Barrio Puerto", lat: -33.03791, lng: -71.62891, heading: 90 } ] },
+  { id: "rio", city: "Rio de Janeiro", country: "Brazil", tz: "America/Sao_Paulo", lat: -22.9068, lon: -43.1729,
+    radio: [
+      { name: "JB FM 99.9", about: "Broadcast from Rio", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/JBFMAAC.aac" },
+      { name: "Super Rádio Tupi", about: "Broadcast from Rio", url: "https://8923.brasilstream.com.br/stream" } ],
+    starts: [
+      { name: "Santa Teresa", lat: -22.92045, lng: -43.18705, heading: 200 },
+      { name: "Lapa", lat: -22.91301, lng: -43.17948, heading: 0 },
+      { name: "Copacabana", lat: -22.97107, lng: -43.18391, heading: 45 } ] },
+  { id: "capetown", city: "Cape Town", country: "South Africa", tz: "Africa/Johannesburg", lat: -33.9249, lon: 18.4241,
+    radio: [
+      { name: "CapeTalk 567", about: "Talk radio, Cape Town", url: "https://27863.live.streamtheworld.com/CAPE_TALKAAC_SC" },
+      { name: "CCFM 107.5", about: "Community radio, Cape Town", url: "https://edge.iono.fm/xice/69_medium.aac" } ],
+    starts: [
+      { name: "Bo-Kaap", lat: -33.92147, lng: 18.41404, heading: 90 },
+      { name: "Long Street", lat: -33.92344, lng: 18.41686, heading: 45 },
+      { name: "Kloof Street", lat: -33.93087, lng: 18.40987, heading: 45 } ] },
+  { id: "nairobi", city: "Nairobi", country: "Kenya", tz: "Africa/Nairobi", lat: -1.2921, lon: 36.8219,
+    radio: [
+      { name: "Capital FM 98.4", about: "Broadcast from Nairobi", url: "https://atunwadigital.streamguys1.com/capitalfm" } ],
+    starts: [
+      { name: "Kenyatta Avenue", lat: -1.28506, lng: 36.82206, heading: 90 },
+      { name: "Moi Avenue", lat: -1.28405, lng: 36.82499, heading: 0 },
+      { name: "Westlands", lat: -1.26484, lng: 36.80474, heading: 0 } ] },
+  { id: "sydney", city: "Sydney", country: "Australia", tz: "Australia/Sydney", lat: -33.8688, lon: 151.2093,
+    radio: [
+      { name: "2MBS Fine Music", about: "Community radio, Sydney", url: "https://radio12.shoutcast.net.au:2020/stream/2MBS-ICE" },
+      { name: "2SM 1269", about: "Broadcast from Sydney", url: "https://cast4.asurahosting.com/proxy/2sm1269/stream" } ],
+    starts: [
+      { name: "The Rocks", lat: -33.85903, lng: 151.20849, heading: 180 },
+      { name: "Newtown", lat: -33.89703, lng: 151.17898, heading: 200 },
+      { name: "Surry Hills", lat: -33.88496, lng: 151.21302, heading: 180 } ] },
+  { id: "wellington", city: "Wellington", country: "New Zealand", tz: "Pacific/Auckland", lat: -41.2865, lon: 174.7762,
+    radio: [
+      { name: "RNZ National", about: "Public radio, Wellington", url: "https://stream-ice.radionz.co.nz/national_aac64" },
+      { name: "Radio Active 88.6", about: "Student radio, Wellington", url: "https://radio123-gecko.radioca.st/radioactivefm" } ],
+    starts: [
+      { name: "Cuba Street", lat: -41.29338, lng: 174.77607, heading: 0 },
+      { name: "Lambton Quay", lat: -41.28203, lng: 174.77601, heading: 20 },
+      { name: "Oriental Parade", lat: -41.29309, lng: 174.78782, heading: 90 } ] }
+
 ];
 /* Take Me Somewhere: ?city=… or a random city, never the same one twice in a row. */
 function pickCity(want) {
@@ -316,7 +491,7 @@ const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
-const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
+const DAILY_PANO_CAP = 400;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
 
 const $ = (id) => document.getElementById(id);
 /* Everything on the page that belongs to the city: text, radio stations, weather, cameras. */

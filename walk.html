@@ -264,7 +264,7 @@ const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
-const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
+const DAILY_PANO_CAP = 400;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
