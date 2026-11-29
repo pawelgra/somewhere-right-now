@@ -937,7 +937,8 @@ function routeStep() {
   const target = ROUTE.stops[wpIndex];
   if (!target) { finishRoute(); return; }
   const d = distanceM(here, target);
-  if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6)) {           // arrived, or just walked past it
+  // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
+  if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)) {
     wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops();
     if (target.name) { showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length); schedule(wpIndex === 1 ? 7000 : NOTE_MS + 3000); }
     else schedule(400);
