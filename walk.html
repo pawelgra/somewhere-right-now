@@ -56,6 +56,9 @@ a:hover { color: var(--sodium); }
 .ghost { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 10px 16px; min-height: 44px; font: 500 14px/1 var(--font-body); cursor: pointer; }
 .ghost:hover { border-color: var(--sodium); }
 #street { position: absolute; inset: 0; }
+.sv { position: absolute; inset: 0; transition: opacity .8s ease; }
+.sv[data-active="false"] { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sv { transition: opacity .3s linear; } }
 .veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
 .veil strong { font: 500 18px/1.3 var(--font-display); }
 .veil p { margin: 0; color: var(--haze); max-width: 44ch; }
@@ -223,11 +226,12 @@ const WALK = {
 };
 
 /* Pace: a calm walk, not a game. */
-const STEP_MS = 2600;        // time between steps (walking pace: one photo every ~10 m)
+const STEP_MS = 3200;        // time between steps (walking pace: one photo every ~10 m)
 const STOP_MS = 18000;       // pause at a stop
 const TURN_MS = 700;         // how long a turn of the head takes
 const PUSH_MS = 1500;        // forward "lean" before each step, so it feels like walking, not flipping photos
-const PUSH_ZOOM = 0.6;       // how far we lean forward (Street View zoom level)
+const PUSH_ZOOM = 0.5;
+const FADE_WAIT_MS = 1400;   // time for the next photo to load before we blend into it       // how far we lean forward (Street View zoom level)
 const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ARRIVE_M = 22;         // "we are at the waypoint" radius in metres
@@ -344,7 +348,7 @@ window.gm_authFailure = () => {   // Google calls this when the key is wrong or 
 };
 
 /* ===================== The walk ===================== */
-let pano = null, sv = null;
+let pano = null, panoA = null, panoB = null, sv = null;
 let walking = false, tick = null, cameFrom = null, wpIndex = 0, turnAnim = null;
 const counters = { pano: 0, lookup: 0, jump: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
@@ -380,25 +384,30 @@ function turnTo(heading, done) {
    so Google plays its own transition. If that does not move us, switch the photo directly. */
 let stepCount = 0;
 function moveTo(link) {
-  const before = pano.getPano();
-  cameFrom = before;
-  const target = $("street").querySelector("[tabindex]") || $("street");
-  try { target.focus({ preventScroll: true }); } catch (e) {}
-  ["keydown", "keyup"].forEach((type) => target.dispatchEvent(new KeyboardEvent(type, { key: "ArrowUp", code: "ArrowUp", keyCode: 38, which: 38, bubbles: true })));
-  setTimeout(() => { if (pano.getPano() === before) pano.setPano(link.pano); pano.setZoom(0); }, 450);
+  cameFrom = pano.getPano();
+  const next = pano === panoA ? panoB : panoA, cur = pano;
+  next.setPov({ heading: link.heading, pitch: 0 }); next.setZoom(0);
+  next.setPano(link.pano);                        // loads behind the current view
+  // let the current view lean forward while the next photo loads, then blend into it
+  pushForward(() => {}, FADE_WAIT_MS);
+  setTimeout(() => {
+    pano = next;
+    next.getDiv().dataset.active = "true"; cur.getDiv().dataset.active = "false";
+    setTimeout(() => cur.setZoom(0), 900);
+  }, FADE_WAIT_MS);
 }
 
 /* Walk forward: gently zoom into the direction of travel, then step into the next photo.
    This uses Street View's own zoom, so Google's logo and credits stay untouched. */
 let pushAnim = null;
-function pushForward(done) {
+function pushForward(done, ms = PUSH_MS) {
   cancelAnimationFrame(pushAnim);
   if (reduceMotion) { done(); return; }
-  const t0 = performance.now();
+  const t0 = performance.now(), p = pano;
   const frame = (t) => {
-    if (!walking) { pano.setZoom(0); return; }
-    const k = Math.min(1, (t - t0) / PUSH_MS);
-    pano.setZoom(PUSH_ZOOM * k * k);          // ease in: start slow, speed up into the step
+    if (!walking) { p.setZoom(0); return; }
+    const k = Math.min(1, (t - t0) / ms);
+    p.setZoom(PUSH_ZOOM * k * k);          // ease in: start slow, speed up into the step
     if (k < 1) pushAnim = requestAnimationFrame(frame); else done();
   };
   pushAnim = requestAnimationFrame(frame);
@@ -426,7 +435,7 @@ function step() {
 
   $("caption").hidden = true;
   const want = bearing(here, target);
-  const link = chooseLink(pano.getLinks(), want, cameFrom);
+  const link = chooseLink(pano.getLinks(), want, cameFrom) || chooseLink(pano.getLinks(), want, cameFrom, 110);
   if (link) {
     stepCount++;
     if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {   // a short look to the side, then walk on
@@ -436,11 +445,11 @@ function step() {
       schedule(3600);
       return;
     }
-    turnTo(link.heading, () => pushForward(() => moveTo(link)));
+    turnTo(link.heading, () => moveTo(link));
     setWalkUI(true, "Walking towards the next stop.");
     schedule(STEP_MS);
   } else {
-    jump(here, want);                                    // dead end: hop a little further along the route
+    wpIndex++; renderProgress(); schedule(300);        // no street goes that way: aim for the next point instead of teleporting
   }
 }
 
@@ -502,14 +511,14 @@ function dailyCount(add) {
   try { const v = JSON.parse(localStorage.getItem("srn-pano-day") || "{}"); n = v.day === day ? v.n : 0; n += add; localStorage.setItem("srn-pano-day", JSON.stringify({ day, n })); } catch (e) {}
   return n;
 }
-function onPanoChanged() {
+function onPanoChanged(p) {
   bump("pano");
   if (dailyCount(1) >= DAILY_PANO_CAP && walking) {
     clearTimeout(tick);
     setWalkUI(false, "Today's test limit is reached (" + DAILY_PANO_CAP + " street photos). The walk resumes tomorrow. The radio keeps playing.");
     $("walkBtn").disabled = true;
   }
-  const id = pano.getPano(), req = ++dateReq;
+  const id = p.getPano(), req = ++dateReq;
   bump("lookup");
   sv.getPanorama({ pano: id }, (data, status) => {
     if (req !== dateReq) return;
@@ -529,6 +538,7 @@ function placeAtStart() {
     pano.setPano(data.location.pano);
     pano.setPov({ heading: bearing(WALK.points[0], WALK.points[1]), pitch: 0 });
     pano.setVisible(true);
+    panoB.setPano(data.location.pano); panoB.setVisible(true);
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
     setWalkUI(false, "Ready. The guide walks for you. Touch the street to take over.");
@@ -537,11 +547,16 @@ function placeAtStart() {
 
 window.initStreet = () => {
   sv = new google.maps.StreetViewService();
-  pano = new google.maps.StreetViewPanorama($("street"), {
-    visible: false, addressControl: false, fullscreenControl: false, motionTracking: false,
-    motionTrackingControl: false, panControl: false, zoomControl: false, linksControl: true, showRoadLabels: true, clickToGo: true
-  });
-  pano.addListener("pano_changed", onPanoChanged);
+  const opts = { visible: false, addressControl: false, fullscreenControl: false, motionTracking: false,
+    motionTrackingControl: false, panControl: false, zoomControl: false, linksControl: false, showRoadLabels: true, clickToGo: true };
+  // Two viewers on top of each other: the next photo loads in the hidden one, then we blend across. No hard cuts.
+  ["A", "B"].forEach((n) => { const d = document.createElement("div"); d.className = "sv"; d.dataset.active = String(n === "A"); $("street").appendChild(d); });
+  const divs = $("street").querySelectorAll(".sv");
+  panoA = new google.maps.StreetViewPanorama(divs[0], opts);
+  panoB = new google.maps.StreetViewPanorama(divs[1], opts);
+  pano = panoA;
+  panoA.addListener("pano_changed", () => onPanoChanged(panoA));
+  panoB.addListener("pano_changed", () => onPanoChanged(panoB));
   renderProgress();
   placeAtStart();
 };
