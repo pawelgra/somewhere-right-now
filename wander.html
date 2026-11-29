@@ -283,7 +283,8 @@ const NOTE_MS = 9000;         // pause to read a note about a place we pass
 const NOTE_EVERY = 3;        // look for nearby places every few steps
 const NOTE_RADIUS_M = 70;    // only places we are actually passing
 const LEASH_M = 650;         // drift back towards the start beyond this distance
-const WALK_MAX_PANOS = 90;   // one wander is at most this many street photos (cost control)
+const WALK_MAX_PANOS = 90;
+const STUCK_STEPS = 10, STUCK_M = 40;  // 10 steps and still within 40 m = going round in circles   // one wander is at most this many street photos (cost control)
 const STEP_MS = 3800;        // time between steps (walking pace: one photo every ~10 m)
 const STOP_MS = 18000;       // pause at a stop
 const TURN_MS = 700;         // how long a turn of the head takes
@@ -427,6 +428,7 @@ let wpBest = Infinity, wpStall = 0;   // progress towards the current point
 let walking = false, tick = null, cameFrom = null, turnAnim = null, ended = false;
 let walkDir = WALK.start.heading, sinceTurn = 0, pendingNote = null, noteBusy = false;
 const visited = new Set(), seenNotes = new Set();
+let trail = [], loopSteps = 0;   // recent positions, to notice walking in circles
 const counters = { pano: 0, lookup: 0, jump: 0, note: 0 };
 const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
 
@@ -507,6 +509,7 @@ function wanderChoice(links, here) {
     if (side.length) { sinceTurn = 0; return { link: side[Math.floor(Math.random() * side.length)], why: "Turning into a side street." }; }
   }
   let best = null, bestScore = Infinity;
+  if (onward.every((l) => visited.has(l.pano))) loopSteps++; else loopSteps = 0;
   for (const l of onward) {
     const score = angleDiff(l.heading, pref) + (visited.has(l.pano) ? 100 : 0) + Math.random() * 15;
     if (score < bestScore) { best = l; bestScore = score; }
@@ -553,6 +556,12 @@ function step() {
   }
   $("caption").hidden = true;
 
+  // Rule for dead ends and loops (a courtyard, a park, a closed square): if we keep going round in circles,
+  // look for the nearest real street further away and continue from there, like a person who asks for the way out.
+  trail.push(here); if (trail.length > STUCK_STEPS) trail.shift();
+  const circling = trail.length >= STUCK_STEPS && trail.every((p) => distanceM(p, trail[0]) < STUCK_M);
+  if (circling || loopSteps >= 4) { escape(here); return; }
+
   const choice = wanderChoice(pano.getLinks(), here);
   if (!choice) { jump(here, walkDir); return; }        // a photo with no way on: find Google's street photos nearby
   const link = choice.link;
@@ -581,6 +590,31 @@ function jump(here, want) {
       schedule(STEP_MS);
     } else { walkDir = (walkDir + 180) % 360; schedule(1000); }
   });
+}
+
+/* Way out: look for Google street photos 80–200 m away, first straight on, then to the sides, then back.
+   Only a street photo with onward links counts, so we don't land in another dead end. */
+function escape(here) {
+  setWalkUI(true, "Going round in circles. Finding a way out.");
+  trail = []; loopSteps = 0;
+  const tries = [];
+  [0, 90, -90, 180, 45, -45].forEach((t) => [90, 180].forEach((m) => tries.push({ h: (walkDir + t + 360) % 360, m })));
+  const next = () => {
+    if (!walking) return;
+    const t = tries.shift();
+    if (!t) { walkDir = (walkDir + 180) % 360; schedule(STEP_MS); return; }
+    bump("lookup");
+    sv.getPanorama({ location: pointAt(here, t.h, t.m), radius: 50, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+      if (!walking) return;
+      const ok = status === "OK" && data && data.location && !visited.has(data.location.pano) && (data.links || []).length >= 2 && distanceM(here, { lat: data.location.latLng.lat(), lng: data.location.latLng.lng() }) > STUCK_M;
+      if (!ok) { next(); return; }
+      bump("jump"); cameFrom = pano.getPano(); walkDir = t.h;
+      pano.setPano(data.location.pano); pano.setPov({ heading: t.h, pitch: 0 });
+      setWalkUI(true, "Found a way out. Wandering on.");
+      schedule(STEP_MS);
+    });
+  };
+  next();
 }
 
 function finish() {
