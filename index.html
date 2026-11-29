@@ -1196,7 +1196,7 @@ function renderCards() {
 }
 setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
 /* Place picker: walks first, then cities by continent, each with its local time. Keyboard: arrows, Home/End, Enter, Esc. */
-const CONTINENT = (tz) => /^Europe|Atlantic\/Reykjavik/.test(tz) ? "Europe" : /^Asia/.test(tz) ? "Asia" : /^America/.test(tz) ? "Americas" : /^Africa/.test(tz) ? "Africa" : "Oceania";
+const CONTINENT = (tz) => /^Europe|Atlantic\/Reykjavik|Asia\/Tbilisi/.test(tz) ? "Europe" : /^Asia/.test(tz) ? "Asia" : /^America/.test(tz) ? "Americas" : /^Africa/.test(tz) ? "Africa" : "Oceania";
 let pickIdx = -1, pickMode = "walk";
 function buildPicker() {
   const ul = $("pickerList"); ul.innerHTML = "";
