@@ -41,18 +41,21 @@ a:hover { color: var(--sodium); }
 .brand span { color: var(--haze); font-weight: 300; }
 .proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin: 0; }
 
-.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
-.panel { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 
 .window { min-width: 0; }
-.frame { position: relative; width: 100%; height: calc(100vh - 170px); max-width: 100%; min-height: 320px; border-radius: var(--radius); overflow: hidden; background: var(--dusk); border: 1px solid var(--line); }
-@media (max-width: 900px) { .frame { height: 70vh; } }
-/* Full screen: only the street, with the stop caption on top (top edge, so Google's logo and credits at the bottom stay visible) */
-.frame:fullscreen { border-radius: 0; border: 0; height: 100%; }
-.fs-cap { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; pointer-events: none; }
-.fs-cap span { background: rgba(10,13,18,.72); color: var(--fog); padding: 8px 12px; border-radius: 10px; font-size: 14px; pointer-events: auto; }
-.fs-cap .fs-date { font: 400 12px/1.4 var(--font-data); color: var(--haze); }
-.frame:not(:fullscreen) .fs-cap { display: none; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; min-height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--dusk); border: 1px solid var(--line); }
+@media (max-width: 900px) { .frame { aspect-ratio: 4 / 5; max-height: 62vh; } }
+
+/* Cinema mode: the street fills the screen, the radio stays beside it. Everything else steps aside. */
+body.cinema .top, body.cinema .credits, body.cinema .where, body.cinema .now, body.cinema .debug { display: none; }
+body.cinema .app { max-width: none; grid-template-rows: 1fr; gap: 0; }
+body.cinema .stage { grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; }
+body.cinema .frame { aspect-ratio: auto; height: calc(100vh - 120px); min-height: 320px; }
+body.cinema .caption { position: fixed; left: 32px; top: 32px; max-width: 420px; margin: 0; background: rgba(10,13,18,.82); z-index: 5; }
+body.cinema .panel { align-self: center; }
+@media (max-width: 900px) { body.cinema .stage { grid-template-columns: minmax(0, 1fr); } body.cinema .frame { height: 70vh; } }
 .ghost { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 10px 16px; min-height: 44px; font: 500 14px/1 var(--font-body); cursor: pointer; }
 .ghost:hover { border-color: var(--sodium); }
 #street { position: absolute; inset: 0; }
@@ -106,6 +109,10 @@ a:hover { color: var(--sodium); }
 .radio[data-playing="true"] .live .dot { background: var(--signal); }
 .status { font: 400 12px/1.4 var(--font-data); color: var(--haze); min-height: 1.4em; margin: 0; }
 .status[data-tone="warn"] { color: var(--sodium); }
+.stations { display: flex; flex-wrap: wrap; gap: 8px; }
+.stations button { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: 500 13px/1 var(--font-body); cursor: pointer; }
+.stations button:hover { border-color: var(--sodium); }
+.stations button[aria-pressed="true"] { background: var(--sodium); border-color: var(--sodium); color: #1a1206; }
 .vol { display: flex; align-items: center; gap: 10px; }
 .vol label { font-size: 13px; color: var(--haze); flex: none; }
 .vol input { width: 100%; accent-color: var(--sodium); min-height: 24px; }
@@ -130,7 +137,6 @@ a:hover { color: var(--sodium); }
     <section class="window" aria-label="Street walk">
       <div class="frame">
         <div id="street" role="application" aria-label="Street view. Drag to look around. Any interaction pauses the walk."></div>
-        <div class="fs-cap" aria-hidden="true"><span id="fsHere">Lisbon</span><span class="fs-date" id="fsDate"></span></div>
         <div class="veil" id="veil">
           <strong id="veilTitle">Loading the street…</strong>
           <p id="veilText"></p>
@@ -152,7 +158,7 @@ a:hover { color: var(--sodium); }
           <svg viewBox="0 0 24 24" aria-hidden="true"><path id="walkIcon" fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
           <span id="walkLabel">Start the walk</span>
         </button>
-        <button class="ghost" id="fsBtn" type="button">Full screen</button>
+        <button class="ghost" id="fsBtn" type="button" aria-pressed="false">Cinema mode</button>
         <div class="progress" id="progress" aria-hidden="true"></div>
         <p class="walk-state" id="walkState" role="status" aria-live="polite">The guide walks for you. Touch the street to take over.</p>
       </div>
@@ -186,6 +192,7 @@ a:hover { color: var(--sodium); }
             <p class="about" id="stationAbout">Public radio (RTP), broadcast from Lisbon</p>
           </div>
         </div>
+        <div class="stations" id="stations" role="group" aria-label="Choose a Lisbon station"></div>
         <p class="status" id="radioStatus" role="status" aria-live="polite">Press play to hear Lisbon right now.</p>
         <div class="vol"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="80"></div>
         <audio id="audio" preload="none"></audio>
@@ -294,7 +301,15 @@ const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"
 
 /* ===================== Radio (same as index.html, simplified) ===================== */
 const audio = $("audio"); audio.volume = 0.8;
-let wantRadio = false, radioTry = 0, stallTimer = null;
+let wantRadio = false, radioIdx = 0, radioFails = 0, stallTimer = null;
+/* Station buttons: every station is from the same city as the street. */
+WALK.radio.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = s.name; b.setAttribute("aria-pressed", String(i === 0));
+  b.addEventListener("click", () => { radioIdx = i; radioFails = 0; wantRadio = true; startRadio(); });
+  $("stations").appendChild(b);
+});
+function radioFailed() { radioFails++; radioIdx = (radioIdx + 1) % WALK.radio.length; startRadio(); }
 function setRadioStatus(t, tone) { $("radioStatus").textContent = t; $("radioStatus").dataset.tone = tone || ""; }
 function setPlayingUI(on) {
   $("radio").dataset.playing = String(on);
@@ -303,26 +318,27 @@ function setPlayingUI(on) {
   $("iconPlay").hidden = on; $("iconPause").hidden = !on;
 }
 function startRadio() {
-  if (radioTry >= WALK.radio.length) {
+  if (radioFails >= WALK.radio.length) {
     wantRadio = false; setPlayingUI(false);
     setRadioStatus("Lisbon's radio is silent right now. The walk goes on.", "warn"); return;
   }
-  const s = WALK.radio[radioTry];
+  const s = WALK.radio[radioIdx];
+  [...$("stations").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === radioIdx)));
   $("stationName").textContent = s.name; $("stationAbout").textContent = s.about;
   setRadioStatus("Tuning in…");
   audio.src = s.url;
   const p = audio.play();
   if (p && p.catch) p.catch((err) => { if (err && err.name === "NotAllowedError") { wantRadio = false; setPlayingUI(false); setRadioStatus("Press play to hear Lisbon right now."); } });
   clearTimeout(stallTimer);
-  stallTimer = setTimeout(() => { if (wantRadio && audio.readyState < 3) { radioTry++; startRadio(); } }, 12000);
+  stallTimer = setTimeout(() => { if (wantRadio && audio.readyState < 3) radioFailed(); }, 12000);
 }
 function stopRadio() { clearTimeout(stallTimer); audio.pause(); audio.removeAttribute("src"); audio.load(); }
 audio.addEventListener("playing", () => { clearTimeout(stallTimer); setPlayingUI(true); setRadioStatus("Live from Lisbon"); });
 audio.addEventListener("waiting", () => { if (wantRadio) setRadioStatus("Buffering…"); });
-audio.addEventListener("error", () => { if (wantRadio && audio.getAttribute("src")) { radioTry++; startRadio(); } });
+audio.addEventListener("error", () => { if (wantRadio && audio.getAttribute("src")) radioFailed(); });
 $("playBtn").addEventListener("click", () => {
   if (wantRadio) { wantRadio = false; stopRadio(); setPlayingUI(false); setRadioStatus("Paused."); }
-  else { wantRadio = true; radioTry = 0; startRadio(); }
+  else { wantRadio = true; radioFails = 0; startRadio(); }
 });
 $("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value) / 100; });
 
@@ -493,12 +509,19 @@ function startOrPause() {
   step();
 }
 $("walkBtn").addEventListener("click", startOrPause);
+function setCinema(on) {
+  document.body.classList.toggle("cinema", on);
+  $("fsBtn").setAttribute("aria-pressed", String(on));
+  $("fsBtn").textContent = on ? "Exit cinema" : "Cinema mode";
+}
 $("fsBtn").addEventListener("click", () => {
-  const f = document.querySelector(".frame");
-  if (document.fullscreenElement) document.exitFullscreen(); else if (f.requestFullscreen) f.requestFullscreen().catch(() => {});
+  const on = !document.body.classList.contains("cinema");
+  setCinema(on);
+  const root = document.documentElement;
+  if (on && root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 });
-new MutationObserver(() => { $("fsHere").textContent = $("here").textContent; $("fsDate").textContent = $("date").textContent; })
-  .observe(document.querySelector(".street-meta"), { subtree: true, childList: true, characterData: true });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) setCinema(false); });
 document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && !/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); startOrPause(); }
 });
