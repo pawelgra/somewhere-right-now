@@ -478,7 +478,7 @@ const NOTE_MS = 9000;         // pause to read a note about a place we pass
 const NOTE_EVERY = 3;        // look for nearby places every few steps
 const NOTE_RADIUS_M = 70;    // only places we are actually passing
 const LEASH_M = 650;         // drift back towards the start beyond this distance
-const WALK_MAX_PANOS = 90;
+const WALK_MAX_PANOS = 600;  // a very long walk ends anyway (runaway guard)
 const STUCK_STEPS = 14, STUCK_M = 35;  // 14 steps and still within 35 m = going round in circles   // one wander is at most this many street photos (cost control)
 const STEP_MS = 3800;        // time between steps (walking pace: one photo every ~10 m)
 const STOP_MS = 18000;       // pause at a stop
@@ -490,8 +490,10 @@ const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
-const MONTHLY_PANO_CAP = 4500; // this browser, this calendar month: under Google's 5,000 free
-const DAILY_PANO_CAP = 400;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
+/* Cost guard. Google bills the opening of the street view (measured 29.11.2026: a few dozen billed requests
+   for hundreds of steps), so we count walks, not steps. This browser only. */
+const MONTHLY_WALK_CAP = 4500; // per calendar month: under Google's 5,000 free
+const DAILY_WALK_CAP = 50;     // per day
 
 const $ = (id) => document.getElementById(id);
 /* Everything on the page that belongs to the city: text, radio stations, weather, cameras. */
@@ -783,7 +785,6 @@ function showNote(n, here) {
 
 function step() {
   if (!walking) return;
-  if (dailyCount(0) >= DAILY_PANO_CAP) { setWalkUI(false, "Today's test limit is reached. The walk resumes tomorrow."); $("walkBtn").disabled = true; return; }
   if (counters.pano >= WALK_MAX_PANOS) { finish(); return; }
   const here = posOf();
   visited.add(pano.getPano());
@@ -960,20 +961,15 @@ let dateReq = 0;
 function dailyCount(add) {
   const day = new Date().toISOString().slice(0, 10);
   let n = 0;
-  try { const v = JSON.parse(localStorage.getItem("srn-pano-day") || "{}"); n = v.day === day ? v.n : 0; n += add; localStorage.setItem("srn-pano-day", JSON.stringify({ day, n })); } catch (e) {}
+  try { const v = JSON.parse(localStorage.getItem("srn-walk-day") || "{}"); n = v.day === day ? v.n : 0; n += add; localStorage.setItem("srn-walk-day", JSON.stringify({ day, n })); } catch (e) {}
   // Monthly cap too, so a month of testing stays inside Google's free 5,000 even if every step is billed.
   const month = day.slice(0, 7);
   let m = 0;
-  try { const v = JSON.parse(localStorage.getItem("srn-pano-month") || "{}"); m = v.month === month ? v.n : 0; m += add; localStorage.setItem("srn-pano-month", JSON.stringify({ month, n: m })); } catch (e) {}
-  return m >= MONTHLY_PANO_CAP ? Math.max(n, DAILY_PANO_CAP) : n;
+  try { const v = JSON.parse(localStorage.getItem("srn-walk-month") || "{}"); m = v.month === month ? v.n : 0; m += add; localStorage.setItem("srn-walk-month", JSON.stringify({ month, n: m })); } catch (e) {}
+  return m >= MONTHLY_WALK_CAP ? Math.max(n, DAILY_WALK_CAP) : n;
 }
 function onPanoChanged(p) {
   bump("pano");
-  if (dailyCount(1) >= DAILY_PANO_CAP && walking) {
-    clearTimeout(tick);
-    setWalkUI(false, "Today's test limit is reached (" + DAILY_PANO_CAP + " street photos). The walk resumes tomorrow. The radio keeps playing.");
-    $("walkBtn").disabled = true;
-  }
   const id = p.getPano(), req = ++dateReq;
   bump("lookup");
   sv.getPanorama({ pano: id }, (data, status) => {
@@ -988,6 +984,11 @@ function onPanoChanged(p) {
 }
 
 function placeAtStart(autostart) {
+  if (dailyCount(0) >= DAILY_WALK_CAP) {
+    showVeil("Today's test limit is reached.", DAILY_WALK_CAP + " walks a day keeps us inside Google's free quota. The radio still plays. Walks resume tomorrow.");
+    $("veil").hidden = false; $("walkBtn").disabled = true; setWalkUI(false, ""); return;
+  }
+  dailyCount(1);
   bump("lookup");
   sv.getPanorama({ location: { lat: WALK.start.lat, lng: WALK.start.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
     if (status !== "OK") { showVeil("No street photos here.", "Google has no outdoor panorama at this starting point. Take me somewhere else. The radio still works."); return; }
@@ -997,7 +998,7 @@ function placeAtStart(autostart) {
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
     setWalkUI(false, "");
-    if (autostart && dailyCount(0) < DAILY_PANO_CAP) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, "Wandering."); step(); } }, 1500);
+    if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, "Wandering."); step(); } }, 1500);
   });
 }
 
