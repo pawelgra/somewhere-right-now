@@ -59,6 +59,18 @@ body.cinema .panel { align-self: center; }
 .ghost { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 10px 16px; min-height: 44px; font: 500 14px/1 var(--font-body); cursor: pointer; }
 .ghost:hover { border-color: var(--sodium); }
 #street { position: absolute; inset: 0; }
+/* Optional live camera: a small window in the top-right corner (Google's logo and credits stay visible at the bottom) */
+.cam { position: absolute; top: 12px; right: 12px; width: min(34%, 360px); min-width: 220px; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,.25); box-shadow: 0 8px 30px rgba(0,0,0,.5); z-index: 3; display: flex; flex-direction: column; }
+.cam:not([hidden]) { display: flex; }
+.cam-video { position: relative; aspect-ratio: 16 / 9; }
+.cam-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* The label sits above the video, never on top of YouTube's player. */
+.cam-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 6px 5px 10px; background: rgba(10,13,18,.92); font: 500 11px/1.2 var(--font-body); color: var(--fog); }
+.cam-bar .tag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.cam-bar .tag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--haze); }
+.cam[data-live="true"] .cam-bar .tag::before { background: var(--signal); }
+.cam-bar button { background: none; color: var(--fog); border: 0; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; font-size: 15px; line-height: 1; }
+@media (max-width: 600px) { .cam { width: 60%; } }
 .sv { position: absolute; inset: 0; transition: opacity .8s ease; }
 .sv[data-active="false"] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sv { transition: opacity .3s linear; } }
@@ -138,6 +150,10 @@ body.cinema .panel { align-self: center; }
     <section class="window" aria-label="Street walk">
       <div class="frame">
         <div id="street" role="application" aria-label="Street view. Drag to look around. Any interaction pauses the walk."></div>
+        <div class="cam" id="cam" hidden>
+          <div class="cam-bar"><span class="tag" id="camTag">Camera</span><button type="button" id="camClose" aria-label="Close live camera">×</button></div>
+          <div class="cam-video"><div id="camPlayer"></div></div>
+        </div>
         <div class="veil" id="veil">
           <strong id="veilTitle">Loading the street…</strong>
           <p id="veilText"></p>
@@ -160,6 +176,7 @@ body.cinema .panel { align-self: center; }
           <span id="walkLabel">Start the walk</span>
         </button>
         <button class="ghost" id="fsBtn" type="button" aria-pressed="false">Cinema mode</button>
+        <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
         <div class="progress" id="progress" aria-hidden="true"></div>
         <p class="walk-state" id="walkState" role="status" aria-live="polite">The guide walks for you. Touch the street to take over.</p>
@@ -212,6 +229,7 @@ body.cinema .panel { align-self: center; }
   <footer class="credits">
     <p>Street imagery: Google Street View (archival, date shown under the street).</p>
     <p id="radioCredit">Radio: live.</p>
+    <p id="camCredit" hidden></p>
     <p>Notes: <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0)</p>
     <p>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>
   </footer>
@@ -249,7 +267,8 @@ const CITIES = [
     starts: [
       { name: "Rossio", lat: 38.71395, lng: -9.13935, heading: 165 },
       { name: "Chiado", lat: 38.71060, lng: -9.14260, heading: 90 },
-      { name: "Alfama", lat: 38.71180, lng: -9.13020, heading: 120 } ] },
+      { name: "Alfama", lat: 38.71180, lng: -9.13020, heading: 120 } ],
+    cams: [ { name: "Tagus at Algés", about: "Port of Lisbon traffic camera (VTS)", yt: "FE-JfjvXFEU" } ] },
   { id: "rotterdam", city: "Rotterdam", country: "Netherlands", tz: "Europe/Amsterdam", lat: 51.9225, lon: 4.4792,
     radio: [
       { name: "Radio Rijnmond", about: "Regional public radio, broadcast from Rotterdam", url: "https://d2e9xgjjdd9cr5.cloudfront.net/icecast/rijnmond/radio-mp3" },
@@ -257,7 +276,9 @@ const CITIES = [
     starts: [
       { name: "Binnenrotte", lat: 51.91960, lng: 4.48700, heading: 0 },
       { name: "Witte de Withstraat", lat: 51.91600, lng: 4.47780, heading: 250 },
-      { name: "Oude Haven", lat: 51.91920, lng: 4.49100, heading: 180 } ] },
+      { name: "Oude Haven", lat: 51.91920, lng: 4.49100, heading: 180 } ],
+    cams: [ { name: "Erasmus Bridge", about: "Live view of the Erasmusbrug", yt: "nFozEhYTEMo" },
+            { name: "Nieuwe Waterweg", about: "Ships on the way to the port", yt: "_KVWehizoNU" } ] },
   { id: "paris", city: "Paris", country: "France", tz: "Europe/Paris", lat: 48.8566, lon: 2.3522,
     radio: [
       { name: "ici Paris", about: "Local public radio (107.1), broadcast from Paris", url: "https://icecast.radiofrance.fr/fb1071-midfi.mp3" },
@@ -630,6 +651,55 @@ function startOrPause() {
   step();
 }
 $("walkBtn").addEventListener("click", startOrPause);
+/* Optional live camera from the same city: official live streams in YouTube's own player, muted (the radio is the sound).
+   "LIVE" only when YouTube itself reports a live broadcast. Several cameras: each press shows the next one, then closes. */
+let camIdx = -1, camPlayer = null, ytLoading = null, camWatch = null;
+function loadYT() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  if (!ytLoading) ytLoading = new Promise((res) => {
+    window.onYouTubeIframeAPIReady = res;
+    const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t);
+  });
+  return ytLoading;
+}
+function camLabel(text, live) { $("camTag").textContent = text; $("cam").dataset.live = String(!!live); }
+async function showCam(i) {
+  const cams = WALK.cams || [];
+  clearTimeout(camWatch);
+  if (camPlayer) { try { camPlayer.destroy(); } catch (e) {} camPlayer = null; $("cam").querySelector(".cam-video").innerHTML = '<div id="camPlayer"></div>'; }
+  camIdx = i;
+  if (i < 0 || i >= cams.length) { camIdx = -1; $("cam").hidden = true; $("camBtn").setAttribute("aria-pressed", "false"); $("camBtn").textContent = "Live camera"; return; }
+  const c = cams[i];
+  $("cam").hidden = false;
+  $("camBtn").setAttribute("aria-pressed", "true");
+  $("camBtn").textContent = i < cams.length - 1 ? "Next camera" : "Hide camera";
+  camLabel("Connecting · " + c.name, false);
+  await loadYT();
+  if (camIdx !== i) return;
+  camPlayer = new YT.Player("camPlayer", {
+    videoId: c.yt, host: "https://www.youtube-nocookie.com",
+    playerVars: { autoplay: 1, mute: 1, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+    events: {
+      onReady: (e) => { e.target.mute(); e.target.playVideo(); e.target.getIframe().title = "Live camera: " + c.name + ", " + WALK.city; },
+      onStateChange: (e) => {
+        if (e.data !== YT.PlayerState.PLAYING) return;
+        clearTimeout(camWatch);
+        const d = e.target.getVideoData ? e.target.getVideoData() : {};
+        camLabel(d && d.isLive ? "LIVE · " + c.name : c.name + " · not confirmed live", d && d.isLive);
+      },
+      onError: () => camLabel(c.name + " · not broadcasting now", false)
+    }
+  });
+  camWatch = setTimeout(() => { if (camIdx === i && $("cam").dataset.live !== "true") camLabel(c.name + " · not broadcasting now", false); }, 15000);
+}
+if ((WALK.cams || []).length) {
+  $("camBtn").hidden = false;
+  $("camCredit").hidden = false;
+  $("camCredit").textContent = "Live camera: " + WALK.cams.map((c) => c.about).join(" / ") + ", via YouTube.";
+}
+$("camBtn").addEventListener("click", () => showCam(camIdx + 1));
+$("camClose").addEventListener("click", () => showCam(-1));
+
 $("elsewhereBtn").addEventListener("click", () => { location.search = "?v=" + Date.now().toString(36); });
 function setCinema(on) {
   document.body.classList.toggle("cinema", on);
