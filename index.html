@@ -137,6 +137,17 @@ body.cinema .panel { align-self: center; }
 .mapbox:not([open]) summary::after { content: " ▸"; }
 #map { height: 220px; }
 body.cinema #map { height: 200px; }
+/* Place picker: our own list, grouped, with local time; works with the keyboard */
+.picker { position: relative; }
+.picker-btn span { margin-left: 4px; color: var(--haze); }
+.picker-pop { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 20; width: min(360px, calc(100vw - 32px)); max-height: min(60vh, 460px); overflow: auto;
+  background: var(--dusk); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 6px; }
+.picker-list { list-style: none; margin: 0; padding: 0; outline: none; }
+.picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); padding: 12px 10px 6px; }
+.picker-list [role="option"] { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
+.picker-list [role="option"] small { font: 400 12px/1.2 var(--font-data); color: var(--haze); white-space: nowrap; }
+.picker-list [role="option"][aria-selected="true"], .picker-list [role="option"]:hover { background: #26303d; }
+.picker-list [role="option"][data-current="true"] { color: var(--sodium); }
 /* Other walks: a row of cards under the street, and a list of every city */
 .elsewhere { margin-top: 14px; display: grid; gap: 8px; }
 .elsewhere-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -199,15 +210,18 @@ body.cinema #map { height: 200px; }
         <button class="ghost" id="fsBtn" type="button" aria-pressed="false">Cinema mode</button>
         <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
+        <div class="picker" id="picker">
+          <button class="ghost picker-btn" id="pickerBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a place <span aria-hidden="true">▾</span></button>
+          <div class="picker-pop" id="pickerPop" hidden>
+            <ul class="picker-list" id="pickerList" role="listbox" aria-label="Walks and cities" tabindex="-1"></ul>
+          </div>
+        </div>
         <div class="progress" id="progress" aria-hidden="true"></div>
         <p class="walk-state" id="walkState" role="status" aria-live="polite"></p>
       </div>
 
       <div class="elsewhere" aria-label="Other walks">
-        <div class="elsewhere-head"><span>Right now elsewhere</span>
-          <label class="sr-only" for="citySelect">Choose a city</label>
-          <select id="citySelect"><option value="">All cities…</option></select>
-        </div>
+        <div class="elsewhere-head"><span>Right now elsewhere</span></div>
         <div class="cards" id="cards"></div>
       </div>
 
@@ -507,10 +521,9 @@ const ROUTES = [
     { name: "Baixa Pombalina", wiki: "Pombaline Downtown", lat: 38.71050, lng: -9.13775 },
     { name: "Rua Augusta Arch", wiki: "Rua Augusta Arch", lat: 38.70860, lng: -9.13670 },
     { name: "Praça do Comércio", wiki: "Praça do Comércio", lat: 38.70740, lng: -9.13650 } ] },
-  { id: "porto-ribeira", city: "porto", title: "City Hall → Ribeira", stops: [
-    { name: "Porto City Hall", wiki: "Porto City Hall", lat: 41.14970, lng: -8.61090 },
-    { lat: 41.14700, lng: -8.61100 },
+  { id: "porto-ribeira", city: "porto", title: "São Bento → Ribeira", stops: [
     { name: "São Bento station", wiki: "São Bento railway station", lat: 41.14560, lng: -8.61050 },
+    { name: "Porto Cathedral", wiki: "Porto Cathedral", lat: 41.14280, lng: -8.61120 },
     { lat: 41.14400, lng: -8.61350 },
     { lat: 41.14250, lng: -8.61360 },
     { name: "Ribeira Square", wiki: "Ribeira Square", lat: 41.14050, lng: -8.61300 } ] },
@@ -1145,17 +1158,53 @@ function renderCards() {
   }
 }
 setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
-{
-  const gW = document.createElement("optgroup"); gW.label = "Walks, about 15 min";
-  ROUTES.forEach((r) => { const o = document.createElement("option"); o.value = "walk:" + r.id; o.textContent = r.cityObj().city + ": " + r.title; gW.appendChild(o); });
-  const gC = document.createElement("optgroup"); gC.label = "Wander in a city";
-  [...CITIES].sort((a, b) => a.city.localeCompare(b.city)).forEach((c) => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.city + ", " + c.country; gC.appendChild(o); });
-  $("citySelect").append(gW, gC);
+/* Place picker: walks first, then cities by continent, each with its local time. Keyboard: arrows, Home/End, Enter, Esc. */
+const CONTINENT = (tz) => /^Europe|Atlantic\/Reykjavik/.test(tz) ? "Europe" : /^Asia/.test(tz) ? "Asia" : /^America/.test(tz) ? "Americas" : /^Africa/.test(tz) ? "Africa" : "Oceania";
+let pickIdx = -1;
+function buildPicker() {
+  const ul = $("pickerList"); ul.innerHTML = "";
+  const add = (label, sub, act, current) => {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = "opt-" + ul.children.length; li.setAttribute("aria-selected", "false");
+    li.dataset.current = String(!!current);
+    li.innerHTML = "<span></span><small></small>"; li.firstChild.textContent = label; li.lastChild.textContent = sub;
+    li.addEventListener("click", () => { closePicker(); act(); });
+    ul.appendChild(li);
+  };
+  const grp = (t) => { const li = document.createElement("li"); li.className = "grp"; li.setAttribute("role", "presentation"); li.textContent = t; ul.appendChild(li); };
+  grp("Walks · about 15 min");
+  ROUTES.forEach((r) => { const c = r.cityObj(); add(c.city + ": " + r.title, r.minutes + " min · " + localTime(c.tz), () => goToCity(null, r), ROUTE && ROUTE.id === r.id); });
+  ["Europe", "Americas", "Asia", "Africa", "Oceania"].forEach((k) => {
+    const list = CITIES.filter((c) => CONTINENT(c.tz) === k).sort((a, b) => a.city.localeCompare(b.city));
+    if (!list.length) return;
+    grp(k);
+    list.forEach((c) => add(c.city + ", " + c.country, localTime(c.tz), () => goToCity(c.id), !ROUTE && WALK.id === c.id));
+  });
 }
-$("citySelect").addEventListener("change", (e) => {
-  const v = e.target.value; e.target.value = "";
-  if (v.startsWith("walk:")) goToCity(null, ROUTES.find((r) => r.id === v.slice(5))); else if (v) goToCity(v);
+const pickOpts = () => [...$("pickerList").querySelectorAll('[role="option"]')];
+function setPick(i) {
+  const o = pickOpts(); if (!o.length) return;
+  pickIdx = (i + o.length) % o.length;
+  o.forEach((li, j) => li.setAttribute("aria-selected", String(j === pickIdx)));
+  $("pickerList").setAttribute("aria-activedescendant", o[pickIdx].id);
+  o[pickIdx].scrollIntoView({ block: "nearest" });
+}
+function openPicker() {
+  buildPicker(); $("pickerPop").hidden = false; $("pickerBtn").setAttribute("aria-expanded", "true");
+  const cur = pickOpts().findIndex((li) => li.dataset.current === "true");
+  setPick(cur >= 0 ? cur : 0); $("pickerList").focus();
+}
+function closePicker(refocus) { $("pickerPop").hidden = true; $("pickerBtn").setAttribute("aria-expanded", "false"); if (refocus) $("pickerBtn").focus(); }
+$("pickerBtn").addEventListener("click", () => { $("pickerPop").hidden ? openPicker() : closePicker(); });
+$("pickerList").addEventListener("keydown", (e) => {
+  const k = e.key;
+  if (k === "ArrowDown") setPick(pickIdx + 1); else if (k === "ArrowUp") setPick(pickIdx - 1);
+  else if (k === "Home") setPick(0); else if (k === "End") setPick(pickOpts().length - 1);
+  else if (k === "Enter" || k === " ") { const o = pickOpts()[pickIdx]; if (o) o.click(); }
+  else if (k === "Escape" || k === "Tab") { closePicker(k === "Escape"); if (k === "Tab") return; }
+  else return;
+  e.preventDefault(); e.stopPropagation();
 });
+document.addEventListener("click", (e) => { if (!$("picker").contains(e.target)) closePicker(); });
 /* Opened with ?walk=…: start on that route. */
 (() => {
   const w = new URLSearchParams(location.search).get("walk"), r = ROUTES.find((x) => x.id === w);
