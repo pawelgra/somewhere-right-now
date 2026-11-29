@@ -179,7 +179,7 @@ body.cinema .panel { align-self: center; }
         <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
         <div class="progress" id="progress" aria-hidden="true"></div>
-        <p class="walk-state" id="walkState" role="status" aria-live="polite">The guide walks for you. Touch the street to take over.</p>
+        <p class="walk-state" id="walkState" role="status" aria-live="polite"></p>
       </div>
 
       <div class="caption" id="caption" hidden aria-live="polite">
@@ -193,7 +193,6 @@ body.cinema .panel { align-self: center; }
       <div class="where">
         <p class="eyebrow" id="eyebrow">Somewhere</p>
         <h2 id="placeName">Wandering</h2>
-        <p class="line" id="placeLine">No fixed route. The guide picks the streets as it goes, like a person with time to spare.</p>
       </div>
 
       <dl class="now">
@@ -218,7 +217,7 @@ body.cinema .panel { align-self: center; }
         <audio id="audio" preload="none"></audio>
       </div>
 
-      <div class="debug" aria-label="Test counters">
+      <div class="debug" id="debug" aria-label="Test counters" hidden>
         <p>Test counters (for the cost check)</p>
         <p>Panoramas shown this walk: <b id="cPano">0</b></p>
         <p>Street lookups: <b id="cLookup">0</b> · Jumps: <b id="cJump">0</b> · Notes: <b id="cNote">0</b></p>
@@ -517,6 +516,7 @@ function applyCity() {
   $("camCredit").textContent = cams.length ? "Live camera: " + cams.map((c) => c.about).join(" / ") + ", via YouTube." : "";
   $("caption").hidden = true;
 }
+if (new URLSearchParams(location.search).has("debug")) $("debug").hidden = false;   // test counters only with ?debug
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ===================== Geometry (pure functions, no Google needed) ===================== */
@@ -643,7 +643,7 @@ function setWalkUI(on, stateText) {
   walking = on;
   $("walkLabel").textContent = on ? "Pause the walk" : (ended ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
   $("walkIcon").setAttribute("d", on ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z");
-  if (stateText) $("walkState").textContent = stateText;
+  if (stateText !== undefined) $("walkState").textContent = stateText;
 }
 function schedule(ms) { clearTimeout(tick); if (walking) tick = setTimeout(step, ms); }
 
@@ -964,7 +964,7 @@ function placeAtStart(autostart) {
     pano.setVisible(true);
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
-    setWalkUI(false, "Ready in " + WALK.city + ". The guide wanders for you. Touch the street to take over.");
+    setWalkUI(false, "");
     if (autostart && dailyCount(0) < DAILY_PANO_CAP) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, "Wandering."); step(); } }, 1500);
   });
 }
