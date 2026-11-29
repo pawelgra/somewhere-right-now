@@ -97,7 +97,11 @@ body.cinema .panel { align-self: center; }
 .caption { margin-top: 14px; padding: 14px 16px; border-left: 2px solid var(--sodium); background: var(--dusk); border-radius: 0 10px 10px 0; }
 .caption h3 { font: 600 18px/1.2 var(--font-display); margin: 0 0 4px; }
 .caption p { margin: 0; color: var(--haze); }
-.caption .src { margin-top: 6px; font-size: 12px; }
+.caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.caption .next-walk { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--sodium); color: #1a1206; font: 600 13px/1 var(--font-body); cursor: pointer; }
+.caption.small { padding: 8px 12px; max-width: 520px; }
+.caption.small h3 { font-size: 14px; }
+.caption.small p { font-size: 13px; }
 
 /* Panel */
 .panel { display: grid; gap: 22px; min-width: 0; }
@@ -209,7 +213,7 @@ body.cinema #map { height: 200px; }
 <div class="app">
   <header class="top">
     <h1 class="brand">Somewhere, <span>right now.</span></h1>
-    <p class="proto">Prototype · wander · internal test</p>
+    <p class="proto">10-minute walks around the world</p>
   </header>
 
   <main class="stage">
@@ -247,8 +251,8 @@ body.cinema #map { height: 200px; }
         <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
         <div class="picker" id="picker">
-          <button class="ghost picker-btn" id="walkPickBtn" data-mode="walk" type="button" title="A set route from A to B with stops" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a walk <span aria-hidden="true">▾</span></button>
-          <button class="ghost picker-btn" id="placePickBtn" data-mode="place" type="button" title="Wander a city with no set route" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a place <span aria-hidden="true">▾</span></button>
+          <button class="ghost picker-btn" id="walkPickBtn" data-mode="walk" type="button" title="Guided 10-minute walks" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a walk <span aria-hidden="true">▾</span></button>
+          <button class="ghost picker-btn" id="placePickBtn" data-mode="place" type="button" title="Wander a city, no route, no clock" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a place <span aria-hidden="true">▾</span></button>
           <div class="picker-pop" id="pickerPop" hidden>
             <p class="picker-intro" id="pickerIntro"></p>
             <ul class="picker-list" id="pickerList" role="listbox" aria-label="Walks" tabindex="-1"></ul>
@@ -324,6 +328,7 @@ body.cinema #map { height: 200px; }
   </footer>
 </div>
 
+<script src="stories.js?v=1"></script>
 <script>
 /* ===================== Slow motion for the step between photos =====================
    Google plays its own walking transition when the arrow is pressed, but it is short.
@@ -670,9 +675,6 @@ const ROUTES = [
     { name: "Manzana de las Luces", wiki: "Illuminated Block", lat: -34.61056, lng: -58.37444 },
     { name: "Plaza de Mayo", wiki: "Plaza de Mayo", lat: -34.60833, lng: -58.37194 },
     { name: "Casa Rosada", wiki: "Casa Rosada", lat: -34.60806, lng: -58.37028 } ] },
-  { id: "valparaiso-cerro", about: "From the port square up into the hills of Valparaíso, through steep painted streets to an Art Nouveau palace with a view over the bay.", city: "valparaiso", title: "Sotomayor Square → Palacio Baburizza", stops: [
-    { name: "Sotomayor Square", wiki: "Sotomayor Square", lat: -33.03847, lng: -71.62877 },
-    { name: "Palacio Baburizza", wiki: "Palacio Baburizza", lat: -33.04040, lng: -71.62890 } ] },
   { id: "rio-lapa", about: "From the grand opera house through Cinelândia, under the white arches of the old aqueduct in Lapa, to the tiled steps made by Jorge Selarón.", city: "rio", title: "Theatro Municipal → Selarón Steps", stops: [
     { name: "Theatro Municipal", wiki: "Theatro Municipal (Rio de Janeiro)", lat: -22.90922, lng: -43.17649 },
     { name: "Cinelândia", wiki: "Cinelândia", lat: -22.91101, lng: -43.17572 },
@@ -700,7 +702,13 @@ ROUTES.forEach((r) => {
   r.cityObj = () => CITIES.find((c) => c.id === r.city);
   let m = 0; for (let i = 1; i < r.stops.length; i++) m += (function (a, b) { const R = 6371000, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t;
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); })(r.stops[i - 1], r.stops[i]);
-  r.metres = m; r.minutes = Math.max(5, Math.round(m * 1.3 / 80));   // on foot: ~80 m a minute, streets are ~30% longer than a straight line
+  r.metres = m;
+  // A 10-minute walk: ~1 street photo per 7.7 m of straight line; the step time and the stops share the 10 minutes.
+  const steps = m * 0.13, n = r.stops.filter((x) => x.name).length;
+  r.stepMs = Math.min(3600, Math.max(2200, (600000 - 9000 - (n - 1) * 16000) / steps));
+  r.lookMs = n > 1 ? Math.min(26000, Math.max(14000, (600000 - 9000 - steps * r.stepMs) / (n - 1))) : 16000;
+  r.minutes = Math.max(5, Math.round((steps * r.stepMs + 9000 + (n - 1) * r.lookMs) / 60000));
+  r.story = (window.STORIES || {})[r.id] || null;
 });
 
 function pickCity(want) {
@@ -718,19 +726,26 @@ const NOTE_MS = 9000;         // pause to read a note about a place we pass
 const NOTE_EVERY = 3;        // look for nearby places every few steps
 const NOTE_RADIUS_M = 70;    // only places we are actually passing
 const LEASH_M = 650;         // drift back towards the start beyond this distance
-const WALK_MAX_PANOS = 600;  // a very long walk ends anyway (runaway guard)
+const WALK_MAX_PANOS = 3000; // runaway guard only: a wander has no end (Google bills the view, not the steps)
 const STUCK_STEPS = 14, STUCK_M = 35;  // 14 steps and still within 35 m = going round in circles   // one wander is at most this many street photos (cost control)
-const STEP_MS = 3800;        // time between steps (walking pace: one photo every ~10 m)
+const STEP_MS = 3800;        // time between steps when we have to find the way (jumps, ways out)
+const WANDER_STEP_MS = 5200; // wandering: an unhurried pace
+const GLANCE_HOLD_MS = 3800; // wandering: how long we look to the side
+const GLANCE_TURN_MS = 1800; // wandering: a slow turn of the head
+const NOTE_GAP_MS = 150000;  // wandering: at most one small note every few minutes
+const NOTE_SHOW_MS = 10000;  // ... and it goes away by itself
 const STOP_MS = 18000;       // pause at a stop
 const TURN_MS = 700;         // how long a turn of the head takes
 const PUSH_MS = 1500;        // forward "lean" before each step, so it feels like walking, not flipping photos
 const PUSH_ZOOM = 0.5;
 const FADE_WAIT_MS = 1400;   // time for the next photo to load before we blend into it       // how far we lean forward (Street View zoom level)
-const GLANCE_EVERY = 5;      // every few steps, look around like a person would
-const GLANCE_DEG = 40;       // how far to the side we look
+const GLANCE_EVERY = 4;      // every few steps, look around like a person would
+const GLANCE_DEG = 70;       // how far to the side we look
 const ROUTE_STEP_MS = 2700;  // on a walk from A to B: brisker between stops
 const FF_STEP_MS = 1200;     // skipping ahead to a stop: quick steps, same smooth moves
 const LOOK_MS = 16000;       // at a stop: a slow look all around
+const INTRO_MS = 9000;       // the start card of a walk
+const PLAN_MAX = 450;        // how far we search ahead when planning a stretch (photos looked at)
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 /* Cost guard. Google bills the opening of the street view (measured 29.11.2026: a few dozen billed requests
@@ -744,9 +759,9 @@ function applyCity() {
   document.title = "Somewhere, right now. · " + WALK.city;
   $("eyebrow").textContent = WALK.city + ", " + WALK.country;
   $("placeName").textContent = ROUTE ? ROUTE.title : "Wandering from " + WALK.start.name;
-  $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · about " + ROUTE.minutes + " min on foot" : "");
+  $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · " + ROUTE.minutes + "-minute walk · " + ROUTE.stops.filter((x) => x.name).length + " stops" : "");
   $("routeAbout").hidden = $("timeline").hidden = !ROUTE;
-  if (ROUTE) { $("routeAbout").textContent = ROUTE.about || ""; renderRouteStops(); }
+  if (ROUTE) { $("routeAbout").textContent = (ROUTE.story && ROUTE.story.intro) || ROUTE.about || ""; renderRouteStops(); }
   $("here").textContent = WALK.start.name + ", " + WALK.city;
   $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
   $("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
@@ -890,7 +905,7 @@ window.gm_authFailure = () => {   // Google calls this when the key is wrong or 
 let pano = null, panoA = null, panoB = null, sv = null;
 let wpBest = Infinity, wpStall = 0;   // progress towards the current point
 let walking = false, tick = null, cameFrom = null, turnAnim = null, ended = false;
-let walkDir = WALK.start.heading, sinceTurn = 0, pendingNote = null, noteBusy = false;
+let walkDir = WALK.start.heading, sinceTurn = 0, pendingNote = null, noteBusy = false, lastNoteAt = 0, noteTimer = 0, introShown = false;
 const visited = new Set(), seenNotes = new Set();
 let trail = [], loopSteps = 0;   // recent positions, to notice walking in circles
 const counters = { pano: 0, lookup: 0, jump: 0, note: 0 };
@@ -966,14 +981,14 @@ function lookAround(ms) {
   };
   turnAnim = requestAnimationFrame(frame);
 }
-function turnTo(heading, done) {
+function turnTo(heading, done, ms = TURN_MS) {
   cancelAnimationFrame(turnAnim);
   const pov = pano.getPov();
   const from = pov.heading, delta = ((heading - from + 540) % 360) - 180;
   if (reduceMotion || Math.abs(delta) < 12) { pano.setPov({ heading, pitch: 0 }); done && done(); return; }
   const t0 = performance.now();
   const frame = (t) => {
-    const k = Math.min(1, (t - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     pano.setPov({ heading: (from + delta * e + 360) % 360, pitch: pov.pitch * (1 - e) });
     if (k < 1) turnAnim = requestAnimationFrame(frame); else done && done();
   };
@@ -1081,9 +1096,11 @@ async function lookForNote(here) {
   finally { noteBusy = false; }
 }
 function showNote(n, here) {
+  clearTimeout(noteTimer); $("caption").classList.remove("small");
   $("capTitle").textContent = n.title; $("capText").textContent = n.text;
   $("capSrc").innerHTML = "";
-  if (n.url) { const a = document.createElement("a"); a.href = n.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "From Wikipedia"; $("capSrc").appendChild(a); }
+  if (n.url) { const a = document.createElement("a"); a.href = n.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.story ? "More on Wikipedia" : "From Wikipedia"; $("capSrc").appendChild(a); }
+  if (n.next) { const b = document.createElement("button"); b.type = "button"; b.className = "next-walk"; b.textContent = n.next.label; b.addEventListener("click", n.next.go); $("capSrc").appendChild(b); }
   $("caption").hidden = false;
   bump("note");
   if (distanceM(here, n.at) > 8) turnTo(bearing(here, n.at));
@@ -1096,11 +1113,10 @@ function step() {
   const here = posOf();
   visited.add(pano.getPano());
 
-  if (pendingNote) {                                   // a place worth a look: stop, turn to it, read
+  if (pendingNote) {                                   // a place we pass: a small note that goes away by itself; we keep walking
     const n = pendingNote; pendingNote = null;
-    if (n.city === WALK.id && distanceM(here, n.at) < NOTE_RADIUS_M + 20) { showNote(n, here); setWalkUI(true, "Passing " + n.title + "."); schedule(NOTE_MS); return; }
+    if (n.city === WALK.id && distanceM(here, n.at) < NOTE_RADIUS_M + 20) { showSmallNote(n); lastNoteAt = Date.now(); }
   }
-  $("caption").hidden = true;
 
   // Rule for dead ends and loops (a courtyard, a park, a closed square): if we keep going round in circles,
   // look for the nearest real street further away and continue from there, like a person who asks for the way out.
@@ -1112,18 +1128,16 @@ function step() {
   if (!choice) { jump(here, walkDir); return; }        // a photo with no way on: find Google's street photos nearby
   const link = choice.link;
   stepCount++; sinceTurn++;
-  if (stepCount % NOTE_EVERY === 0) lookForNote(here);
-  if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {   // a short look to the side, then walk on
-    const side = Math.random() < 0.5 ? -1 : 1, h = pano.getPov().heading;
-    turnTo(h + side * GLANCE_DEG, () => setTimeout(() => { if (walking) turnTo(h); }, 1300));
-    setWalkUI(true, "Looking around.");
-    schedule(3600);
+  if (stepCount % NOTE_EVERY === 0 && Date.now() - lastNoteAt > NOTE_GAP_MS) lookForNote(here);
+  if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {   // a slow, calm look to the side, then walk on
+    const side = Math.random() < 0.5 ? -1 : 1, h = pano.getPov().heading, deg = GLANCE_DEG * (0.6 + Math.random() * 0.5);
+    turnTo(h + side * deg, () => setTimeout(() => { if (walking) turnTo(h, null, GLANCE_TURN_MS); }, GLANCE_HOLD_MS), GLANCE_TURN_MS);
+    schedule(GLANCE_TURN_MS * 2 + GLANCE_HOLD_MS + 400);
     return;
   }
   walkDir = link.heading;                              // follow the street as it bends
-  turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
-  setWalkUI(true, choice.why);
-  schedule(STEP_MS);
+  turnTo(link.heading, () => setTimeout(() => moveTo(link), 250), 1100);
+  schedule(WANDER_STEP_MS);
 }
 
 /* ===================== Walking a route: from stop to stop ===================== */
@@ -1136,24 +1150,49 @@ async function loadStopText(stop) {
     if (s && s.extract && s.type === "standard") stopText[stop.wiki] = { text: shortText(s.extract), url: s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page };
   } catch (e) {}
 }
+/* Wandering: a small note about a place we pass. It goes away by itself. */
+function showSmallNote(n) {
+  clearTimeout(noteTimer);
+  $("capTitle").textContent = n.title; $("capText").textContent = n.text.split(/(?<=[.!?])\s/)[0];
+  $("capSrc").innerHTML = "";
+  if (n.url) { const a = document.createElement("a"); a.href = n.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "From Wikipedia"; $("capSrc").appendChild(a); }
+  $("caption").classList.add("small"); $("caption").hidden = false;
+  bump("note");
+  noteTimer = setTimeout(() => { $("caption").hidden = true; }, NOTE_SHOW_MS);
+}
+/* A walk: the guide's own words at each stop (Wikipedia stays as a link). */
 function showStop(stop, here) {
-  const t = stopText[stop.wiki];
-  showNote({ title: stop.name, text: t ? t.text : "", url: t && t.url, at: stop }, here);
+  const t = stopText[stop.wiki], named = ROUTE.stops.filter((s) => s.name), k = named.indexOf(stop);
+  const story = ROUTE.story && ROUTE.story.stops[k];
+  showNote({ title: stop.name, text: story || (t ? t.text : ""), story: !!story, url: t && t.url, at: stop }, here);
+}
+function showIntro() {
+  const named = ROUTE.stops.filter((s) => s.name);
+  showNote({ title: ROUTE.title, text: ((ROUTE.story && ROUTE.story.intro) || ROUTE.about || "") + " About " + ROUTE.minutes + " minutes, " + named.length + " stops.", at: ROUTE.stops[0] }, posOf());
 }
 function routeStep() {
+  if (wpIndex === 0 && !introShown) {               // the start card: where we go, how long, how many stops
+    introShown = true; showIntro(); setWalkUI(true, ""); schedule(INTRO_MS); return;
+  }
   const here = posOf();
   const target = ROUTE.stops[wpIndex];
   if (!target) { finishRoute(); return; }
   const d = distanceM(here, target);
+  const cur = pano.getPano();
+  const planned = plan && plan.route === ROUTE.id && plan.for === wpIndex ? plan : null;
+  const k = planned ? planned.path.indexOf(cur) : -1;
+  const planEnd = planned && k === planned.path.length - 1;
   // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
-  if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)) {
+  if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
     wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; renderProgress(); mapStops();
+    if (wpIndex < ROUTE.stops.length) planLeg(wpIndex);   // plan the next stretch while we stand and look
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
     if (ffTo >= 0 && ffTo < wpIndex) ffTo = -1;
     if (target.name && passing) { schedule(FF_STEP_MS); return; }
     if (target.name) {
-      showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length);
-      const ms = wpIndex === 1 ? 9000 : LOOK_MS; lookAround(ms); schedule(ms + 900);
+      showStop(target, here);
+      setWalkUI(true, "Stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length);
+      const ms = wpIndex === 1 ? 9000 : ROUTE.lookMs; lookAround(ms); schedule(ms + 900);
     }
     else schedule(400);
     return;
@@ -1162,34 +1201,95 @@ function routeStep() {
   const want = bearing(here, target);
   if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
   if (hopWait > 0) hopWait--;
-  if (wpStall >= 6 && d >= 140 && !hopWait) {
-    if (++hops > 4) { hops = 0; wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // no way there: on to the next stop
-    hopToward(here, want, target, d); return;
-  }   // going round in a square or a park: a short hop towards the stop
-  if (wpStall > 12) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // streets don't lead there: on to the next stop
-  const links = pano.getLinks();
-  const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);   // dead end: turn back
+  const links = pano.getLinks() || [];
+  let link = null, look = null;
+  if (planned && k >= 0 && !planEnd) {                // follow the planned way: no guessing, no circling
+    link = links.find((l) => l && l.pano === planned.path[k + 1]) || null;
+    const ahead = planned.ll.get(planned.path[Math.min(k + 4, planned.path.length - 1)]);
+    if (ahead) look = bearing(here, ahead);           // look a few steps ahead, so small zigzags don't swing the view
+  }
+  if (!link) {
+    if (planned && k < 0) { plan = null; planLeg(wpIndex); }   // we left the planned way: plan again, walk by sight meanwhile
+    else if (planned && planEnd) {                    // the plan ran out far from the stop: an island of photos
+      if (++hops > 5) { hops = 0; wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); planLeg(wpIndex); schedule(300); return; }
+      plan = null; hopToward(here, want, target, d, true); return;
+    }
+    else if (!planned && !planning) planLeg(wpIndex);
+    if (wpStall >= 6 && d >= 140 && !hopWait) {      // going round in a square or a park: a short hop towards the stop
+      if (++hops > 4) { hops = 0; wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // no way there: on to the next stop
+      hopToward(here, want, target, d); return;
+    }
+    if (wpStall > 12) { wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops(); schedule(300); return; }   // streets don't lead there: on to the next stop
+    link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);   // dead end: turn back
+  }
   if (!link) { jump(here, want); return; }
   stepCount++;
+  const heading = look !== null && angleDiff(look, link.heading) < 70 ? look : link.heading;
+  turnTo(heading, () => setTimeout(() => moveTo(link), 150), 900);
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
-  turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
-  setWalkUI(true, next ? "Walking to " + next.name + "." : "Walking.");
-  schedule(ffTo >= wpIndex ? FF_STEP_MS : ROUTE_STEP_MS);
+  setWalkUI(true, next ? "Walking to " + next.name : "");
+  schedule(ffTo >= wpIndex ? FF_STEP_MS : ROUTE.stepMs);
 }
-function hopToward(here, want, target, d) {
+/* Plan the stretch to the next stop over Google's own street photos (a search through the links between
+   photos, aiming at the stop). Runs while we stand at a stop, so walking needs no guessing. Only photo
+   descriptions are fetched, nothing is shown, so it does not load extra Street View views. */
+let plan = null, planning = false;
+const planCache = new Map();
+function panoInfo(id) {
+  if (planCache.has(id)) return planCache.get(id);
+  const pr = new Promise((res) => sv.getPanorama({ pano: id }, (d, st) => {
+    res(st === "OK" && d && d.location ? { ll: { lat: d.location.latLng.lat(), lng: d.location.latLng.lng() }, links: (d.links || []).map((l) => l.pano).filter(Boolean) } : null);
+  }));
+  planCache.set(id, pr); return pr;
+}
+async function planLeg(i) {
+  if (!ROUTE || !sv || !pano || !ROUTE.stops[i]) return;
+  const routeId = ROUTE.id, target = ROUTE.stops[i], start = pano.getPano(), token = {};
+  planning = token;
+  try {
+    const s0 = await panoInfo(start); if (!s0) return;
+    const ll = new Map([[start, s0.ll]]), from = new Map([[start, null]]), g = new Map([[start, 0]]);
+    const open = [{ id: start, f: distanceM(s0.ll, target) }];
+    let best = start, bestH = distanceM(s0.ll, target), n = 0;
+    while (open.length && n < PLAN_MAX) {
+      open.sort((a, b) => a.f - b.f);
+      const curId = open.shift().id, info = await panoInfo(curId); n++;
+      if (!info) continue;
+      const h = distanceM(info.ll, target);
+      if (h < bestH) { bestH = h; best = curId; }
+      if (h <= 18) break;
+      const nb = await Promise.all(info.links.map(panoInfo));
+      info.links.forEach((id, j) => {
+        const m = nb[j]; if (!m) return;
+        ll.set(id, m.ll);
+        const gg = g.get(curId) + distanceM(info.ll, m.ll);
+        if (gg < (g.has(id) ? g.get(id) : Infinity)) { g.set(id, gg); from.set(id, curId); open.push({ id, f: gg + 1.6 * distanceM(m.ll, target) }); }
+      });
+      if (!ROUTE || ROUTE.id !== routeId || planning !== token) return;
+    }
+    const path = []; for (let p = best; p; p = from.get(p)) path.unshift(p);
+    if (ROUTE && ROUTE.id === routeId && wpIndex === i) plan = { route: routeId, for: i, path, ll };
+  } catch (e) { /* no plan: we walk by sight */ }
+  finally { if (planning === token) planning = false; }
+}
+function hopToward(here, want, target, d, replan) {
   bump("lookup");
   sv.getPanorama({ location: pointAt(here, want, 50), radius: 50, sources: [google.maps.StreetViewSource.GOOGLE] }, (data, status) => {
     if (!walking) return;
     const ok = status === "OK" && data && data.location && data.location.pano !== pano.getPano() &&
       distanceM({ lat: data.location.latLng.lat(), lng: data.location.latLng.lng() }, target) < d - 10;
-    if (ok) { bump("jump"); cameFrom = null; wpStall = 0; pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 }); schedule(ROUTE_STEP_MS); }
+    if (ok) { bump("jump"); cameFrom = null; wpStall = 0; pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 }); setTimeout(() => planLeg(wpIndex), 400); schedule(ROUTE.stepMs); }
+    else if (replan) { planLeg(wpIndex); hopWait = 4; schedule(ROUTE.stepMs); }   // no photo nearer: walk by sight for a while
     else { hopWait = 4; schedule(300); }
   });
 }
 function finishRoute() {
   ended = true; clearTimeout(tick);
   const last = ROUTE.stops[ROUTE.stops.length - 1];
-  setWalkUI(false, "You made it to " + last.name + ". Pick another walk below.");
+  const others = ROUTES.filter((r) => r.city !== ROUTE.city), nx = others[Math.floor(Math.random() * others.length)];
+  showNote({ title: "You made it to " + last.name, text: (ROUTE.story && ROUTE.story.finale) || "", at: last,
+    next: nx && { label: "Next walk: " + nx.title + ", " + nx.cityObj().city + " →", go: () => goToCity(null, nx) } }, posOf());
+  setWalkUI(false, "");
 }
 /* Move each stop onto the nearest street photo, so every stop can actually be walked to. */
 function snapStops(route) {
@@ -1253,7 +1353,7 @@ function startOrPause() {
     return;
   }
   if (radioWasOn && !wantRadio) { wantRadio = true; radioFails = 0; startRadio(); }   // resume = both come back
-  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; ffTo = -1; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
+  if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; ffTo = -1; introShown = false; plan = null; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
   if (!wantRadio && !radioWasOn && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
   setWalkUI(true, ROUTE ? "Walking." : "Wandering.");
   step();
@@ -1310,7 +1410,7 @@ function goToCity(id, route) {
   clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
   showCam(-1);
   WALK = pickCity(route ? route.city : (id || null));
-  ROUTE = route || null; wpIndex = 0; ffTo = -1; hopWait = 0; wpBest = Infinity; wpStall = 0;
+  ROUTE = route || null; wpIndex = 0; ffTo = -1; hopWait = 0; introShown = false; plan = null; planning = false; planCache.clear(); clearTimeout(noteTimer); wpBest = Infinity; wpStall = 0;
   if (ROUTE) {
     const a = ROUTE.stops[0], b = ROUTE.stops[1];
     WALK.start = { name: a.name, lat: a.lat, lng: a.lng, heading: bearing(a, b) };
@@ -1360,7 +1460,7 @@ function renderCards() {
   const routes = ROUTES.filter((r) => !ROUTE || r.id !== ROUTE.id).sort(() => Math.random() - 0.5).slice(0, 2);
   for (const r of routes) {
     const c = r.cityObj();
-    $("cards").appendChild(makeCard("Walk " + r.title + " in " + c.city, r.title, c.city + " · " + r.minutes + " min walk", c.tz,
+    $("cards").appendChild(makeCard("Walk " + r.title + " in " + c.city, r.title, c.city + " · 10-minute walk", c.tz,
       cityThumb({ id: "stop:" + r.stops[0].wiki, city: r.stops[0].wiki }), () => goToCity(null, r)));
   }
   const others = CITIES.filter((c) => c.id !== WALK.id).sort(() => Math.random() - 0.5).slice(0, 4);
@@ -1383,8 +1483,8 @@ function buildPicker() {
   };
   const grp = (t) => { const li = document.createElement("li"); li.className = "grp"; li.setAttribute("role", "presentation"); li.textContent = t; ul.appendChild(li); };
   if (pickMode === "walk") {
-  grp("Walks from A to B");
-  ROUTES.forEach((r) => { const c = r.cityObj(); add(c.city + ": " + r.title, r.minutes + " min · " + localTime(c.tz), () => goToCity(null, r), ROUTE && ROUTE.id === r.id); });
+  grp("10-minute walks");
+  ROUTES.forEach((r) => { const c = r.cityObj(); add(c.city + ": " + r.title, localTime(c.tz), () => goToCity(null, r), ROUTE && ROUTE.id === r.id); });
   return; }
   ["Europe", "Americas", "Asia", "Africa", "Oceania"].forEach((k) => {
     const list = CITIES.filter((c) => CONTINENT(c.tz) === k).sort((a, b) => a.city.localeCompare(b.city));
@@ -1406,8 +1506,8 @@ function openPicker(mode) {
   closePicker(); pickMode = mode;
   $("pickerList").setAttribute("aria-label", mode === "walk" ? "Walks" : "Places");
   $("pickerIntro").textContent = mode === "walk"
-    ? "A set route from A to B, 15–25 minutes on foot, with stops at places worth seeing."
-    : "Drop into a city and wander its streets with no set route. The guide picks the turns as it goes.";
+    ? "A guided 10-minute walk from A to B. At each stop the guide tells you what you are looking at."
+    : "No route, no clock. Drop into a city and drift slowly through its streets, with the local radio on.";
   buildPicker(); $("pickerPop").hidden = false; pickBtn().setAttribute("aria-expanded", "true");
   const cur = pickOpts().findIndex((li) => li.dataset.current === "true");
   setPick(cur >= 0 ? cur : 0); $("pickerList").focus();
