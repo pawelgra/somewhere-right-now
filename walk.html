@@ -221,7 +221,7 @@ body.cinema .panel { align-self: center; }
    Must run before Google's script loads. Test other speeds with ?slow=0.3 … 1 (1 = Google's normal speed). */
 const SlowMo = (() => {
   const q = Number(new URLSearchParams(location.search).get("slow"));
-  const RATE = q > 0 && q <= 1 ? q : 0.4;
+  const RATE = q > 0 && q <= 1 ? q : 0.6;
   const realNow = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window);
   let rate = 1, baseReal = realNow(), baseVirt = baseReal, timer = null;
   const virt = (r) => baseVirt + (r - baseReal) * rate;
@@ -254,7 +254,7 @@ const WALK = {
 };
 
 /* Pace: a calm walk, not a game. */
-const STEP_MS = 4600;        // time between steps (walking pace: one photo every ~10 m)
+const STEP_MS = 3800;        // time between steps (walking pace: one photo every ~10 m)
 const STOP_MS = 18000;       // pause at a stop
 const TURN_MS = 700;         // how long a turn of the head takes
 const PUSH_MS = 1500;        // forward "lean" before each step, so it feels like walking, not flipping photos
