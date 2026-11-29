@@ -45,7 +45,7 @@ a:hover { color: var(--sodium); }
 @media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 
 .window { min-width: 0; }
-.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; min-height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--dusk); border: 1px solid var(--line); }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh - 330px); max-width: 100%; min-height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--dusk); border: 1px solid var(--line); }
 @media (max-width: 900px) { .frame { aspect-ratio: 4 / 5; max-height: 62vh; } }
 
 /* Cinema mode: the street fills the screen, the radio stays beside it. Everything else steps aside. */
@@ -137,6 +137,20 @@ body.cinema .panel { align-self: center; }
 .mapbox:not([open]) summary::after { content: " ▸"; }
 #map { height: 220px; }
 body.cinema #map { height: 200px; }
+/* Other walks: a row of cards under the street, and a list of every city */
+.elsewhere { margin-top: 14px; display: grid; gap: 8px; }
+.elsewhere-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.elsewhere-head span { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); }
+.elsewhere select { background: var(--dusk); color: var(--fog); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: 400 13px/1.2 var(--font-body); max-width: 60%; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .card { flex: 0 0 72%; scroll-snap-align: start; } }
+.card { display: flex; align-items: stretch; gap: 10px; min-width: 0; height: 72px; padding: 0 10px 0 0; border-radius: 12px; border: 1px solid var(--line); background: var(--dusk); color: var(--fog); cursor: pointer; text-align: left; overflow: hidden; font: inherit; }
+.card:hover { border-color: var(--sodium); }
+.card img, .card .noimg { flex: none; width: 72px; height: 72px; object-fit: cover; background: #222b36; }
+.card .t { display: grid; align-content: center; gap: 2px; min-width: 0; }
+.card b { font: 600 14px/1.2 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card small { font-size: 12px; color: var(--haze); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .clock { font: 400 12px/1.2 var(--font-data); color: var(--sodium); }
 .debug { font: 400 12px/1.5 var(--font-data); color: var(--haze); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
 .debug b { color: var(--fog); font-weight: 500; font-variant-numeric: tabular-nums; }
 .debug p { margin: 0; }
@@ -187,6 +201,14 @@ body.cinema #map { height: 200px; }
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
         <div class="progress" id="progress" aria-hidden="true"></div>
         <p class="walk-state" id="walkState" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="elsewhere" aria-label="Other walks">
+        <div class="elsewhere-head"><span>Right now elsewhere</span>
+          <label class="sr-only" for="citySelect">Choose a city</label>
+          <select id="citySelect"><option value="">All cities…</option></select>
+        </div>
+        <div class="cards" id="cards"></div>
       </div>
 
       <div class="caption" id="caption" hidden aria-live="polite">
@@ -241,6 +263,7 @@ body.cinema #map { height: 200px; }
     <p>Street imagery: Google Street View (archival, date shown under the street).</p>
     <p id="radioCredit">Radio: live.</p>
     <p id="camCredit" hidden></p>
+    <p>City photos: Wikipedia / Wikimedia Commons</p>
     <p>Notes: <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0)</p>
     <p>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>
   </footer>
@@ -936,18 +959,57 @@ $("camClose").addEventListener("click", () => showCam(-1));
 
 /* Take me somewhere else: a new city in one click. The walk and the radio start straight away
    (the click itself lets the browser play sound, so no second click is needed). */
-$("elsewhereBtn").addEventListener("click", () => {
+function goToCity(id) {
   clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
   showCam(-1);
-  WALK = pickCity(null);
+  WALK = pickCity(id || null);
   try { history.replaceState(null, "", "?city=" + WALK.id); } catch (e) {}
   ended = false; counters.pano = 0; $("cPano").textContent = "0";
   visited.clear(); seenNotes.clear(); trail = []; loopSteps = 0; pendingNote = null; cameFrom = null; sinceTurn = 0; walkDir = WALK.start.heading;
   applyCity();
   stopRadio(); radioIdx = 0; radioFails = 0; wantRadio = true; startRadio();
   if (pano && sv) { setWalkUI(false, "Going to " + WALK.city + "…"); placeAtStart(true); }
+  renderCards();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("elsewhereBtn").addEventListener("click", () => goToCity(null));
+
+/* Right now elsewhere: four other cities with their local time and a photo from Wikipedia. One click = walk + radio there. */
+const WIKI_TITLE = { newyork: "New_York_City", valparaiso: "Valparaíso", krakow: "Kraków", reykjavik: "Reykjavík", rio: "Rio_de_Janeiro" };
+const thumbs = {};
+async function cityThumb(c) {
+  if (c.id in thumbs) return thumbs[c.id];
+  thumbs[c.id] = null;
+  try {
+    const s = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(WIKI_TITLE[c.id] || c.city.replace(/ /g, "_"))).then((r) => r.json());
+    thumbs[c.id] = (s.thumbnail && s.thumbnail.source) || null;
+  } catch (e) {}
+  return thumbs[c.id];
+}
+const localTime = (tz) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date());
+function renderCards() {
+  const others = CITIES.filter((c) => c.id !== WALK.id).sort(() => Math.random() - 0.5).slice(0, 4);
+  $("cards").innerHTML = "";
+  for (const c of others) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "card"; b.dataset.tz = c.tz;
+    b.setAttribute("aria-label", "Walk in " + c.city + ", " + c.country);
+    b.innerHTML = '<span class="noimg"></span><span class="t"><b></b><small></small><span class="clock"></span></span>';
+    b.querySelector("b").textContent = c.city;
+    b.querySelector("small").textContent = c.country + " · " + c.radio[0].name;
+    b.querySelector(".clock").textContent = localTime(c.tz);
+    b.addEventListener("click", () => goToCity(c.id));
+    cityThumb(c).then((src) => { if (!src) return; const img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = src; b.querySelector(".noimg").replaceWith(img); });
+    $("cards").appendChild(b);
+  }
+}
+setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
+[...CITIES].sort((a, b) => a.city.localeCompare(b.city)).forEach((c) => {
+  const o = document.createElement("option"); o.value = c.id; o.textContent = c.city + ", " + c.country; $("citySelect").appendChild(o);
 });
+$("citySelect").addEventListener("change", (e) => { const id = e.target.value; e.target.value = ""; if (id) goToCity(id); });
 applyCity();
+renderCards();
 function setCinema(on) {
   document.body.classList.toggle("cinema", on);
   $("fsBtn").setAttribute("aria-pressed", String(on));
