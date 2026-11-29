@@ -213,9 +213,11 @@ const WALK = {
 };
 
 /* Pace: a calm walk, not a game. */
-const STEP_MS = 6000;        // time between steps
+const STEP_MS = 2600;        // time between steps (walking pace: one photo every ~10 m)
 const STOP_MS = 18000;       // pause at a stop
-const TURN_MS = 900;         // how long a turn of the head takes
+const TURN_MS = 700;         // how long a turn of the head takes
+const PUSH_MS = 1500;        // forward "lean" before each step, so it feels like walking, not flipping photos
+const PUSH_ZOOM = 1.1;       // how far we lean forward (Street View zoom level)
 const ARRIVE_M = 22;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
@@ -352,7 +354,7 @@ function turnTo(heading, done) {
   cancelAnimationFrame(turnAnim);
   const pov = pano.getPov();
   const from = pov.heading, delta = ((heading - from + 540) % 360) - 180;
-  if (reduceMotion || Math.abs(delta) < 3) { pano.setPov({ heading, pitch: 0 }); done && done(); return; }
+  if (reduceMotion || Math.abs(delta) < 12) { pano.setPov({ heading, pitch: 0 }); done && done(); return; }
   const t0 = performance.now();
   const frame = (t) => {
     const k = Math.min(1, (t - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -360,6 +362,22 @@ function turnTo(heading, done) {
     if (k < 1) turnAnim = requestAnimationFrame(frame); else done && done();
   };
   turnAnim = requestAnimationFrame(frame);
+}
+
+/* Walk forward: gently zoom into the direction of travel, then step into the next photo.
+   This uses Street View's own zoom, so Google's logo and credits stay untouched. */
+let pushAnim = null;
+function pushForward(done) {
+  cancelAnimationFrame(pushAnim);
+  if (reduceMotion) { done(); return; }
+  const t0 = performance.now();
+  const frame = (t) => {
+    if (!walking) { pano.setZoom(0); return; }
+    const k = Math.min(1, (t - t0) / PUSH_MS);
+    pano.setZoom(PUSH_ZOOM * k * k);          // ease in: start slow, speed up into the step
+    if (k < 1) pushAnim = requestAnimationFrame(frame); else done();
+  };
+  pushAnim = requestAnimationFrame(frame);
 }
 
 function showStop(stop, here) {
@@ -386,7 +404,7 @@ function step() {
   const want = bearing(here, target);
   const link = chooseLink(pano.getLinks(), want, cameFrom);
   if (link) {
-    turnTo(link.heading, () => { cameFrom = pano.getPano(); pano.setPano(link.pano); });
+    turnTo(link.heading, () => pushForward(() => { cameFrom = pano.getPano(); pano.setPano(link.pano); pano.setZoom(0); }));
     setWalkUI(true, "Walking towards the next stop.");
     schedule(STEP_MS);
   } else {
@@ -429,7 +447,7 @@ document.addEventListener("keydown", (e) => {
 
 /* The person takes over: any touch, drag, scroll or key inside the street pauses the guide. */
 ["pointerdown", "wheel", "keydown"].forEach((ev) => $("street").addEventListener(ev, () => {
-  if (walking) { clearTimeout(tick); cancelAnimationFrame(turnAnim); setWalkUI(false, "You took over. Press Resume and the guide walks on from here."); }
+  if (walking) { clearTimeout(tick); cancelAnimationFrame(turnAnim); cancelAnimationFrame(pushAnim); setWalkUI(false, "You took over. Press Resume and the guide walks on from here."); }
 }, { capture: true, passive: true }));
 
 /* Don't spend panoramas when nobody is looking. The radio may keep playing. */
