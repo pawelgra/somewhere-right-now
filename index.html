@@ -237,7 +237,7 @@ body.cinema #map { height: 200px; }
       </div>
 
       <div class="intro" id="intro" hidden>
-        <p><b>Choose a walk</b> A set route from A to B, about 15 minutes on foot, with stops at places worth seeing.</p>
+        <p><b>Choose a walk</b> A set route from A to B, 15–25 minutes on foot, with stops at places worth seeing.</p>
         <p><b>Choose a place</b> Drop into a city and wander its streets with no set route. The guide picks the turns as it goes.</p>
         <button class="intro-x" id="introX" type="button" aria-label="Hide this">×</button>
       </div>
@@ -1209,7 +1209,7 @@ function buildPicker() {
   };
   const grp = (t) => { const li = document.createElement("li"); li.className = "grp"; li.setAttribute("role", "presentation"); li.textContent = t; ul.appendChild(li); };
   if (pickMode === "walk") {
-  grp("Walks from A to B · about 15 min");
+  grp("Walks from A to B");
   ROUTES.forEach((r) => { const c = r.cityObj(); add(c.city + ": " + r.title, r.minutes + " min · " + localTime(c.tz), () => goToCity(null, r), ROUTE && ROUTE.id === r.id); });
   return; }
   ["Europe", "Americas", "Asia", "Africa", "Oceania"].forEach((k) => {
