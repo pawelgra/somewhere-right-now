@@ -880,11 +880,14 @@ $("playBtn").addEventListener("click", () => {
 });
 $("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value) / 100; });
 
-/* ===================== Google key (never written into this file) ===================== */
+/* ===================== Google key =====================
+   Built into the page (decided 2026-11-29) so nobody has to paste it. It is a browser key, restricted on Google's side
+   to pawelgra.github.io/*, so it does not work on any other site; the daily and monthly walk limits stay on. */
+const BUILT_IN_KEY = "";
 function getKey() {
   const fromUrl = new URLSearchParams(location.search).get("key");
   if (fromUrl) { try { localStorage.setItem("srn-gmaps-key", fromUrl); } catch (e) {} history.replaceState(null, "", location.pathname); return fromUrl; }
-  try { return localStorage.getItem("srn-gmaps-key") || ""; } catch (e) { return ""; }
+  try { return localStorage.getItem("srn-gmaps-key") || BUILT_IN_KEY; } catch (e) { return BUILT_IN_KEY; }
 }
 function showVeil(title, text, askKey) {
   $("veil").hidden = false; $("veilTitle").textContent = title; $("veilText").textContent = text || ""; $("keyForm").hidden = !askKey;
