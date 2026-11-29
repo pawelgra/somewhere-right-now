@@ -480,7 +480,8 @@ function jump(here, want) {
 }
 
 function finish() {
-  setWalkUI(false, "You reached the river. The radio keeps playing.");
+  const last = WALK.points[WALK.points.length - 1], here = { lat: pano.getPosition().lat(), lng: pano.getPosition().lng() };
+  setWalkUI(false, distanceM(here, last) < 60 ? "You reached the river. The radio keeps playing." : "The walk ends here. The radio keeps playing.");
   clearTimeout(tick);
 }
 
@@ -541,6 +542,20 @@ function onPanoChanged(p) {
   });
 }
 
+/* Move each route point onto the nearest street photo Google has, so every point can actually be walked to
+   (a point in the middle of a big square may have no photo of its own). */
+function snapPointsToStreets() {
+  WALK.points.forEach((pt, i) => {
+    if (i === 0 || pt.snapped) return;
+    bump("lookup");
+    sv.getPanorama({ location: { lat: pt.lat, lng: pt.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+      if (status === "OK" && data && data.location && data.location.latLng) {
+        pt.lat = data.location.latLng.lat(); pt.lng = data.location.latLng.lng(); pt.snapped = true;
+      }
+    });
+  });
+}
+
 function placeAtStart() {
   bump("lookup");
   sv.getPanorama({ location: WALK.points[0], radius: 50, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
@@ -548,6 +563,7 @@ function placeAtStart() {
     pano.setPano(data.location.pano);
     pano.setPov({ heading: bearing(WALK.points[0], WALK.points[1]), pitch: 0 });
     pano.setVisible(true);
+    snapPointsToStreets();
 
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
