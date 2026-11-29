@@ -130,6 +130,13 @@ body.cinema .panel { align-self: center; }
 .vol label { font-size: 13px; color: var(--haze); flex: none; }
 .vol input { width: 100%; accent-color: var(--sodium); min-height: 24px; }
 
+.mapbox { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--dusk); }
+.mapbox summary { cursor: pointer; padding: 10px 14px; font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); list-style: none; }
+.mapbox summary::-webkit-details-marker { display: none; }
+.mapbox summary::after { content: " ▾"; }
+.mapbox:not([open]) summary::after { content: " ▸"; }
+#map { height: 220px; }
+body.cinema #map { height: 200px; }
 .debug { font: 400 12px/1.5 var(--font-data); color: var(--haze); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
 .debug b { color: var(--fog); font-weight: 500; font-variant-numeric: tabular-nums; }
 .debug p { margin: 0; }
@@ -199,6 +206,11 @@ body.cinema .panel { align-self: center; }
         <div><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
         <div><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
       </dl>
+
+      <details class="mapbox" id="mapbox" open>
+        <summary>Map</summary>
+        <div id="map" role="img" aria-label="Map: where you are walking"></div>
+      </details>
 
       <div class="radio" id="radio" data-playing="false">
         <div class="radio-head">
@@ -861,15 +873,23 @@ function finish() {
   setWalkUI(false, "That's this wander. The radio keeps playing. Take me somewhere else, or walk again.");
 }
 
+let radioWasOn = false;
 function startOrPause() {
   if (!pano) return;
-  if (walking) { clearTimeout(tick); setWalkUI(false, "Paused. Look around, then resume when you like."); return; }
+  if (walking) {                                   // pause = walk and radio stop together
+    clearTimeout(tick); setWalkUI(false, "Paused.");
+    radioWasOn = wantRadio;
+    if (wantRadio) { wantRadio = false; stopRadio(); setPlayingUI(false); setRadioStatus("Paused."); }
+    return;
+  }
+  if (radioWasOn && !wantRadio) { wantRadio = true; radioFails = 0; startRadio(); }   // resume = both come back
   if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; placeAtStart(); return; }
-  if (!wantRadio && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
+  if (!wantRadio && !radioWasOn && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
   setWalkUI(true, "Wandering.");
   step();
 }
 $("walkBtn").addEventListener("click", startOrPause);
+$("playBtn").addEventListener("click", () => { radioWasOn = false; });   // the person chose the radio themselves
 /* Optional live camera from the same city: official live streams in YouTube's own player, muted (the radio is the sound).
    "LIVE" only when YouTube itself reports a live broadcast. Several cameras: each press shows the next one, then closes. */
 let camIdx = -1, camPlayer = null, ytLoading = null, camWatch = null;
@@ -1002,6 +1022,41 @@ function placeAtStart(autostart) {
   });
 }
 
+/* Small map: where we are, which way we look, and the way we came. Google's own map, so it can sit next to
+   Street View under Google's terms; one map load per page (well inside the free monthly loads). */
+let map = null, meMarker = null, trailLine = null;
+const MAP_STYLE = [
+  { elementType: "geometry", stylers: [{ color: "#1b222c" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8a94a3" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#11161d" }] },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c3542" }] },
+  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#364151" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#46536a" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0f2236" }] },
+  { featureType: "landscape.man_made", elementType: "geometry", stylers: [{ color: "#202833" }] }
+];
+function initMap() {
+  if (window.matchMedia("(max-width: 900px)").matches) $("mapbox").open = false;   // phones: folded, tap to open
+  map = new google.maps.Map($("map"), { center: { lat: WALK.start.lat, lng: WALK.start.lng }, zoom: 16, styles: MAP_STYLE,
+    disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: "cooperative", keyboardShortcuts: false });
+  trailLine = new google.maps.Polyline({ map, path: [], strokeColor: "#f2b84b", strokeOpacity: 0.85, strokeWeight: 3 });
+  meMarker = new google.maps.Marker({ map, clickable: false, zIndex: 2,
+    icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 5, rotation: 0, fillColor: "#f2b84b", fillOpacity: 1, strokeColor: "#11161d", strokeWeight: 2 } });
+  panoA.addListener("pov_changed", () => { const ic = meMarker.getIcon(); ic.rotation = panoA.getPov().heading; meMarker.setIcon(ic); });
+  $("mapbox").addEventListener("toggle", () => { if ($("mapbox").open && meMarker.getPosition()) map.setCenter(meMarker.getPosition()); });
+}
+function mapAt(p) {
+  if (!map) return;
+  const ll = p.getPosition(); if (!ll) return;
+  meMarker.setPosition(ll);
+  const path = trailLine.getPath(), last = path.getLength() ? path.getAt(path.getLength() - 1) : null;
+  if (!last || distanceM({ lat: last.lat(), lng: last.lng() }, { lat: ll.lat(), lng: ll.lng() }) > 400) { if (last) path.clear(); map.setCenter(ll); }   // new city or a jump: start a fresh trail
+  path.push(ll);
+  const b = map.getBounds(); if (b && !b.contains(ll)) map.panTo(ll);
+}
+
 window.initStreet = () => {
   sv = new google.maps.StreetViewService();
   const opts = { visible: false, addressControl: false, fullscreenControl: false, motionTracking: false,
@@ -1013,6 +1068,8 @@ window.initStreet = () => {
   panoB = null;
   pano = panoA;
   panoA.addListener("pano_changed", () => onPanoChanged(panoA));
+  panoA.addListener("position_changed", () => mapAt(panoA));
+  initMap();
 
   placeAtStart();
 };
