@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Somewhere, right now. · Walk</title>
+<meta name="description" content="Prototype: walk the streets of a real place while its local radio plays live.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the street is the window, the panel is the place's voice (same system as index.html).
+   Our labels sit BELOW the street view, never on top: Google's logo and credits must stay visible. */
+:root {
+  --night: #0a0d12; --dusk: #121821; --line: #232c38;
+  --fog: #e8ecf0; --haze: #9aa6b4; --sodium: #f4b860; --signal: #ff5a4e;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--fog); font: 400 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--fog); text-underline-offset: 3px; }
+a:hover { color: var(--sodium); }
+:focus-visible { outline: 2px solid var(--sodium); outline-offset: 3px; border-radius: 6px; }
+
+.app {
+  min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 20px;
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1440px; margin: 0 auto;
+}
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { font: 500 17px/1 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+.brand span { color: var(--haze); font-weight: 300; }
+.proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin: 0; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+
+.window { min-width: 0; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; min-height: 260px; border-radius: var(--radius); overflow: hidden; background: var(--dusk); border: 1px solid var(--line); }
+@media (max-width: 900px) { .frame { aspect-ratio: 4 / 5; max-height: 62vh; } }
+#street { position: absolute; inset: 0; }
+.veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
+.veil strong { font: 500 18px/1.3 var(--font-display); }
+.veil p { margin: 0; color: var(--haze); max-width: 44ch; }
+.veil form { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.veil input { min-width: 0; width: min(340px, 100%); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--night); color: var(--fog); font: 400 13px/1.2 var(--font-data); }
+
+/* Under the street: what you see, and when the photo was taken */
+.street-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
+.street-meta .here { color: var(--fog); font-weight: 500; }
+.date { font: 400 12px/1.3 var(--font-data); }
+.date[data-old="true"] { color: var(--sodium); }
+
+.walkbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.walk-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; border: 0; cursor: pointer; background: var(--sodium); color: #1a1206; font: 600 15px/1 var(--font-body); min-height: 44px; }
+.walk-btn svg { width: 18px; height: 18px; }
+.walk-state { font-size: 13px; color: var(--haze); margin: 0; }
+.progress { flex: 1 1 160px; display: flex; gap: 4px; min-width: 120px; }
+.progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
+.progress i[data-done="true"] { background: var(--sodium); }
+
+.caption { margin-top: 14px; padding: 14px 16px; border-left: 2px solid var(--sodium); background: var(--dusk); border-radius: 0 10px 10px 0; }
+.caption h3 { font: 600 18px/1.2 var(--font-display); margin: 0 0 4px; }
+.caption p { margin: 0; color: var(--haze); }
+
+/* Panel */
+.panel { display: grid; gap: 22px; min-width: 0; }
+.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); margin: 0 0 10px; }
+.where h2 { font: 600 clamp(30px, 4.2vw, 44px)/1.02 var(--font-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+.where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
+.now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
+.now div { background: var(--night); padding: 14px 16px; min-width: 0; }
+.now dt { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 8px; }
+.now dd { margin: 0; font: 400 26px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.now dd small { display: block; margin-top: 6px; font: 400 13px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
+
+.radio { display: grid; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--dusk); border: 1px solid var(--line); }
+.radio-head { display: flex; align-items: center; gap: 14px; }
+.play { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer; background: var(--sodium); color: #1a1206; display: grid; place-items: center; }
+.play svg { width: 22px; height: 22px; }
+.station { min-width: 0; }
+.station .name { font: 600 16px/1.25 var(--font-body); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.station .about { font-size: 13px; color: var(--haze); margin: 2px 0 0; }
+.live { display: inline-flex; align-items: center; gap: 6px; font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fog); }
+.live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--haze); }
+.radio[data-playing="true"] .live .dot { background: var(--signal); }
+.status { font: 400 12px/1.4 var(--font-data); color: var(--haze); min-height: 1.4em; margin: 0; }
+.status[data-tone="warn"] { color: var(--sodium); }
+.vol { display: flex; align-items: center; gap: 10px; }
+.vol label { font-size: 13px; color: var(--haze); flex: none; }
+.vol input { width: 100%; accent-color: var(--sodium); min-height: 24px; }
+
+.debug { font: 400 12px/1.5 var(--font-data); color: var(--haze); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
+.debug b { color: var(--fog); font-weight: 500; font-variant-numeric: tabular-nums; }
+.debug p { margin: 0; }
+
+.credits { font-size: 12px; color: var(--haze); display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.credits p { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="brand">Somewhere, <span>right now.</span></h1>
+    <p class="proto">Prototype · walk · internal test</p>
+  </header>
+
+  <main class="stage">
+    <section class="window" aria-label="Street walk">
+      <div class="frame">
+        <div id="street" role="application" aria-label="Street view. Drag to look around. Any interaction pauses the walk."></div>
+        <div class="veil" id="veil">
+          <strong id="veilTitle">Loading the street…</strong>
+          <p id="veilText"></p>
+          <form id="keyForm" hidden>
+            <label class="sr-only" for="keyInput">Google Maps API key</label>
+            <input id="keyInput" type="text" autocomplete="off" spellcheck="false" placeholder="Paste the Google Maps API key">
+            <button class="walk-btn" type="submit">Save</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="street-meta">
+        <span class="here" id="here">Lisbon</span>
+        <span class="date" id="date" data-old="false">Street photo: —</span>
+      </div>
+
+      <div class="walkbar">
+        <button class="walk-btn" id="walkBtn" type="button" disabled aria-keyshortcuts="Space">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="walkIcon" fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+          <span id="walkLabel">Start the walk</span>
+        </button>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+        <p class="walk-state" id="walkState" role="status" aria-live="polite">The guide walks for you. Touch the street to take over.</p>
+      </div>
+
+      <div class="caption" id="caption" hidden aria-live="polite">
+        <h3 id="capTitle"></h3>
+        <p id="capText"></p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="placeName">
+      <div class="where">
+        <p class="eyebrow">Lisbon, Portugal</p>
+        <h2 id="placeName">From Rossio down to the river</h2>
+        <p class="line">A slow walk through the Baixa, rebuilt after the 1755 earthquake, to the square where the city meets the Tagus.</p>
+      </div>
+
+      <dl class="now">
+        <div><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
+        <div><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
+      </dl>
+
+      <div class="radio" id="radio" data-playing="false">
+        <div class="radio-head">
+          <button class="play" id="playBtn" type="button" aria-pressed="false" aria-label="Play local radio">
+            <svg id="iconPlay" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+            <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <div class="station">
+            <p class="name"><span id="stationName">Antena 1</span><span class="live"><span class="dot" aria-hidden="true"></span>Live</span></p>
+            <p class="about" id="stationAbout">Public radio (RTP), broadcast from Lisbon</p>
+          </div>
+        </div>
+        <p class="status" id="radioStatus" role="status" aria-live="polite">Press play to hear Lisbon right now.</p>
+        <div class="vol"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="80"></div>
+        <audio id="audio" preload="none"></audio>
+      </div>
+
+      <div class="debug" aria-label="Test counters">
+        <p>Test counters (for the cost check)</p>
+        <p>Panoramas shown this walk: <b id="cPano">0</b></p>
+        <p>Street lookups: <b id="cLookup">0</b> · Jumps: <b id="cJump">0</b></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="credits">
+    <p>Street imagery: Google Street View (archival, date shown under the street).</p>
+    <p>Radio: Antena 1 / TSF, live.</p>
+    <p>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>
+  </footer>
+</div>
+
+<script>
+/* ===================== Data: one walk. Radio and street always from the same city. ===================== */
+const WALK = {
+  city: "Lisbon", tz: "Europe/Lisbon", lat: 38.7105, lon: -9.1375,
+  radio: [
+    { name: "Antena 1", about: "Public radio (RTP), broadcast from Lisbon", url: "https://radiocast.rtp.pt/antena180a.mp3" },
+    { name: "TSF Rádio Notícias", about: "News radio, broadcast from Lisbon", url: "https://directo.tsf.pt/tsfdirecto.mp3" }
+  ],
+  // Waypoints along the route. A stop has a caption and a point to look at.
+  points: [
+    { lat: 38.71395, lng: -9.13935, stop: { title: "Rossio", text: "Lisbon's living room since the Middle Ages. Look down: the wave pattern in the stones is the city's famous calçada.", look: { lat: 38.7145, lng: -9.1395 } } },
+    { lat: 38.71265, lng: -9.13910 },
+    { lat: 38.71050, lng: -9.13775, stop: { title: "Rua Augusta", text: "The pedestrian spine of the Baixa. The straight grid was planned after the 1755 earthquake, one of the first earthquake-proof districts in the world.", look: { lat: 38.7095, lng: -9.1372 } } },
+    { lat: 38.70860, lng: -9.13670, stop: { title: "Arco da Rua Augusta", text: "The triumphal arch that opens the city onto the river.", look: { lat: 38.7081, lng: -9.1365 } } },
+    { lat: 38.70740, lng: -9.13650, stop: { title: "Praça do Comércio", text: "The great riverside square. For centuries ships unloaded here, straight into the heart of the city.", look: { lat: 38.7076, lng: -9.1380 } } },
+    { lat: 38.70665, lng: -9.13620, stop: { title: "Cais das Colunas", text: "Marble steps down into the Tagus. This is where the walk ends.", look: { lat: 38.7058, lng: -9.1360 } } }
+  ]
+};
+
+/* Pace: a calm walk, not a game. */
+const STEP_MS = 6000;        // time between steps
+const STOP_MS = 18000;       // pause at a stop
+const TURN_MS = 900;         // how long a turn of the head takes
+const ARRIVE_M = 22;         // "we are at the waypoint" radius in metres
+const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
+const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
+
+const $ = (id) => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ===================== Geometry (pure functions, no Google needed) ===================== */
+const toRad = (d) => d * Math.PI / 180, toDeg = (r) => r * 180 / Math.PI;
+function distanceM(a, b) {
+  const R = 6371000, dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function bearing(a, b) {
+  const y = Math.sin(toRad(b.lng - a.lng)) * Math.cos(toRad(b.lat));
+  const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lng - a.lng));
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+function angleDiff(a, b) { const d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; }
+/* The heart of the "guide": pick the neighbouring panorama that points most directly at the target.
+   Avoid stepping straight back to where we came from. Returns null when nothing goes our way. */
+function chooseLink(links, targetBearing, cameFrom, maxDiff = 75) {
+  let best = null, bestDiff = Infinity;
+  for (const l of links || []) {
+    if (!l || !l.pano || typeof l.heading !== "number") continue;
+    if (l.pano === cameFrom && links.length > 1) continue;
+    const d = angleDiff(l.heading, targetBearing);
+    if (d < bestDiff) { best = l; bestDiff = d; }
+  }
+  return best && bestDiff <= maxDiff ? best : null;
+}
+function pointAt(from, headingDeg, metres) {
+  const R = 6371000, d = metres / R, h = toRad(headingDeg), la = toRad(from.lat), lo = toRad(from.lng);
+  const lat2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(h));
+  const lng2 = lo + Math.atan2(Math.sin(h) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(lat2));
+  return { lat: toDeg(lat2), lng: toDeg(lng2) };
+}
+
+/* ===================== Local time + weather ===================== */
+function renderTime() {
+  const now = new Date();
+  $("localTime").textContent = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: WALK.tz }).format(now);
+  $("localDay").textContent = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: WALK.tz }).format(now);
+}
+renderTime(); setInterval(renderTime, 10000);
+const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Rain showers",81:"Rain showers",82:"Violent showers",95:"Thunderstorm" };
+(async function loadWeather() {
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + WALK.lat + "&longitude=" + WALK.lon + "&current=temperature_2m,weather_code,is_day&timezone=auto");
+    if (!res.ok) throw new Error(res.status);
+    const c = (await res.json()).current;
+    if (!c || typeof c.temperature_2m !== "number") throw new Error("bad data");
+    $("temp").textContent = Math.round(c.temperature_2m) + "°C";
+    $("sky").textContent = WMO[c.weather_code] || "Weather unknown";
+  } catch (e) { $("sky").textContent = "Weather unavailable right now"; }
+})();
+
+/* ===================== Radio (same as index.html, simplified) ===================== */
+const audio = $("audio"); audio.volume = 0.8;
+let wantRadio = false, radioTry = 0, stallTimer = null;
+function setRadioStatus(t, tone) { $("radioStatus").textContent = t; $("radioStatus").dataset.tone = tone || ""; }
+function setPlayingUI(on) {
+  $("radio").dataset.playing = String(on);
+  $("playBtn").setAttribute("aria-pressed", String(on));
+  $("playBtn").setAttribute("aria-label", on ? "Pause local radio" : "Play local radio");
+  $("iconPlay").hidden = on; $("iconPause").hidden = !on;
+}
+function startRadio() {
+  if (radioTry >= WALK.radio.length) {
+    wantRadio = false; setPlayingUI(false);
+    setRadioStatus("Lisbon's radio is silent right now. The walk goes on.", "warn"); return;
+  }
+  const s = WALK.radio[radioTry];
+  $("stationName").textContent = s.name; $("stationAbout").textContent = s.about;
+  setRadioStatus("Tuning in…");
+  audio.src = s.url;
+  const p = audio.play();
+  if (p && p.catch) p.catch((err) => { if (err && err.name === "NotAllowedError") { wantRadio = false; setPlayingUI(false); setRadioStatus("Press play to hear Lisbon right now."); } });
+  clearTimeout(stallTimer);
+  stallTimer = setTimeout(() => { if (wantRadio && audio.readyState < 3) { radioTry++; startRadio(); } }, 12000);
+}
+function stopRadio() { clearTimeout(stallTimer); audio.pause(); audio.removeAttribute("src"); audio.load(); }
+audio.addEventListener("playing", () => { clearTimeout(stallTimer); setPlayingUI(true); setRadioStatus("Live from Lisbon"); });
+audio.addEventListener("waiting", () => { if (wantRadio) setRadioStatus("Buffering…"); });
+audio.addEventListener("error", () => { if (wantRadio && audio.getAttribute("src")) { radioTry++; startRadio(); } });
+$("playBtn").addEventListener("click", () => {
+  if (wantRadio) { wantRadio = false; stopRadio(); setPlayingUI(false); setRadioStatus("Paused."); }
+  else { wantRadio = true; radioTry = 0; startRadio(); }
+});
+$("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value) / 100; });
+
+/* ===================== Google key (never written into this file) ===================== */
+function getKey() {
+  const fromUrl = new URLSearchParams(location.search).get("key");
+  if (fromUrl) { try { localStorage.setItem("srn-gmaps-key", fromUrl); } catch (e) {} history.replaceState(null, "", location.pathname); return fromUrl; }
+  try { return localStorage.getItem("srn-gmaps-key") || ""; } catch (e) { return ""; }
+}
+function showVeil(title, text, askKey) {
+  $("veil").hidden = false; $("veilTitle").textContent = title; $("veilText").textContent = text || ""; $("keyForm").hidden = !askKey;
+}
+$("keyForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const k = $("keyInput").value.trim();
+  if (!k) return;
+  try { localStorage.setItem("srn-gmaps-key", k); } catch (err) {}
+  location.reload();
+});
+window.gm_authFailure = () => {   // Google calls this when the key is wrong or not allowed on this address
+  try { localStorage.removeItem("srn-gmaps-key"); } catch (e) {}
+  showVeil("Google refused the key.", "Check that the key allows the Maps JavaScript API and this web address, then paste it again. The radio still works.", true);
+};
+
+/* ===================== The walk ===================== */
+let pano = null, sv = null;
+let walking = false, tick = null, cameFrom = null, wpIndex = 0, turnAnim = null;
+const counters = { pano: 0, lookup: 0, jump: 0 };
+const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).textContent = counters[k]; };
+
+function renderProgress() {
+  $("progress").innerHTML = "";
+  WALK.points.forEach((p, i) => { const el = document.createElement("i"); el.dataset.done = String(i < wpIndex); $("progress").appendChild(el); });
+}
+function setWalkUI(on, stateText) {
+  walking = on;
+  $("walkLabel").textContent = on ? "Pause the walk" : (wpIndex >= WALK.points.length ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
+  $("walkIcon").setAttribute("d", on ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z");
+  if (stateText) $("walkState").textContent = stateText;
+}
+function schedule(ms) { clearTimeout(tick); if (walking) tick = setTimeout(step, ms); }
+
+/* Smoothly turn the head. With reduced motion: turn instantly. */
+function turnTo(heading, done) {
+  cancelAnimationFrame(turnAnim);
+  const pov = pano.getPov();
+  const from = pov.heading, delta = ((heading - from + 540) % 360) - 180;
+  if (reduceMotion || Math.abs(delta) < 3) { pano.setPov({ heading, pitch: 0 }); done && done(); return; }
+  const t0 = performance.now();
+  const frame = (t) => {
+    const k = Math.min(1, (t - t0) / TURN_MS), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    pano.setPov({ heading: (from + delta * e + 360) % 360, pitch: pov.pitch * (1 - e) });
+    if (k < 1) turnAnim = requestAnimationFrame(frame); else done && done();
+  };
+  turnAnim = requestAnimationFrame(frame);
+}
+
+function showStop(stop, here) {
+  $("capTitle").textContent = stop.title; $("capText").textContent = stop.text; $("caption").hidden = false;
+  $("here").textContent = stop.title + ", Lisbon";
+  if (stop.look) turnTo(bearing(here, stop.look));
+}
+
+function step() {
+  if (!walking) return;
+  if (dailyCount(0) >= DAILY_PANO_CAP) { setWalkUI(false, "Today's test limit is reached. The walk resumes tomorrow."); $("walkBtn").disabled = true; return; }
+  const here = { lat: pano.getPosition().lat(), lng: pano.getPosition().lng() };
+  const target = WALK.points[wpIndex];
+  if (!target) { finish(); return; }
+
+  if (distanceM(here, target) <= ARRIVE_M) {           // arrived at a waypoint
+    wpIndex++; renderProgress();
+    if (target.stop) { showStop(target.stop, here); setWalkUI(true, "Stopping at " + target.stop.title + "."); schedule(STOP_MS); }
+    else schedule(400);
+    return;
+  }
+
+  $("caption").hidden = true;
+  const want = bearing(here, target);
+  const link = chooseLink(pano.getLinks(), want, cameFrom);
+  if (link) {
+    turnTo(link.heading, () => { cameFrom = pano.getPano(); pano.setPano(link.pano); });
+    setWalkUI(true, "Walking towards the next stop.");
+    schedule(STEP_MS);
+  } else {
+    jump(here, want);                                    // dead end: hop a little further along the route
+  }
+}
+
+/* No neighbour goes our way: find the nearest panorama ~25 m ahead, or at the waypoint itself. */
+function jump(here, want) {
+  const ahead = distanceM(here, WALK.points[wpIndex]) < 40 ? WALK.points[wpIndex] : pointAt(here, want, 25);
+  bump("lookup");
+  sv.getPanorama({ location: ahead, radius: 30, source: google.maps.StreetViewSource.OUTDOOR, preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+    if (!walking) return;
+    if (status === "OK" && data && data.location && data.location.pano !== pano.getPano()) {
+      bump("jump"); cameFrom = pano.getPano(); pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 });
+      schedule(STEP_MS);
+    } else {
+      wpIndex++; renderProgress();                       // skip an unreachable waypoint rather than get stuck
+      schedule(1000);
+    }
+  });
+}
+
+function finish() {
+  setWalkUI(false, "You reached the river. The radio keeps playing.");
+  clearTimeout(tick);
+}
+
+function startOrPause() {
+  if (!pano) return;
+  if (walking) { clearTimeout(tick); setWalkUI(false, "Paused. Look around, then resume when you like."); return; }
+  if (wpIndex >= WALK.points.length) { wpIndex = 0; cameFrom = null; renderProgress(); placeAtStart(); return; }
+  setWalkUI(true, "Walking towards the next stop.");
+  step();
+}
+$("walkBtn").addEventListener("click", startOrPause);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); startOrPause(); }
+});
+
+/* The person takes over: any touch, drag, scroll or key inside the street pauses the guide. */
+["pointerdown", "wheel", "keydown"].forEach((ev) => $("street").addEventListener(ev, () => {
+  if (walking) { clearTimeout(tick); cancelAnimationFrame(turnAnim); setWalkUI(false, "You took over. Press Resume and the guide walks on from here."); }
+}, { capture: true, passive: true }));
+
+/* Don't spend panoramas when nobody is looking. The radio may keep playing. */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && walking) { clearTimeout(tick); setWalkUI(false, "Paused while the tab was hidden."); }
+});
+
+/* Honest label: the month and year the photo was taken, for every panorama. */
+let dateReq = 0;
+function dailyCount(add) {
+  const day = new Date().toISOString().slice(0, 10);
+  let n = 0;
+  try { const v = JSON.parse(localStorage.getItem("srn-pano-day") || "{}"); n = v.day === day ? v.n : 0; n += add; localStorage.setItem("srn-pano-day", JSON.stringify({ day, n })); } catch (e) {}
+  return n;
+}
+function onPanoChanged() {
+  bump("pano");
+  if (dailyCount(1) >= DAILY_PANO_CAP && walking) {
+    clearTimeout(tick);
+    setWalkUI(false, "Today's test limit is reached (" + DAILY_PANO_CAP + " street photos). The walk resumes tomorrow. The radio keeps playing.");
+    $("walkBtn").disabled = true;
+  }
+  const id = pano.getPano(), req = ++dateReq;
+  bump("lookup");
+  sv.getPanorama({ pano: id }, (data, status) => {
+    if (req !== dateReq) return;
+    if (status !== "OK" || !data || !data.imageDate) { $("date").textContent = "Street photo: date unknown"; $("date").dataset.old = "true"; return; }
+    const [y, m] = data.imageDate.split("-").map(Number);
+    const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(y, (m || 1) - 1, 1));
+    $("date").textContent = "Street photo: " + label + " · not live";
+    $("date").dataset.old = String(new Date().getFullYear() - y >= OLD_PHOTO_YEARS);
+    if (data.location && data.location.description && $("caption").hidden) $("here").textContent = data.location.description;
+  });
+}
+
+function placeAtStart() {
+  bump("lookup");
+  sv.getPanorama({ location: WALK.points[0], radius: 50, source: google.maps.StreetViewSource.OUTDOOR, preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+    if (status !== "OK") { showVeil("No street photos here.", "Google has no outdoor panorama at the start of this walk. The radio still works."); return; }
+    pano.setPano(data.location.pano);
+    pano.setPov({ heading: bearing(WALK.points[0], WALK.points[1]), pitch: 0 });
+    pano.setVisible(true);
+    $("veil").hidden = true;
+    $("walkBtn").disabled = false;
+    setWalkUI(false, "Ready. The guide walks for you. Touch the street to take over.");
+  });
+}
+
+window.initStreet = () => {
+  sv = new google.maps.StreetViewService();
+  pano = new google.maps.StreetViewPanorama($("street"), {
+    visible: false, addressControl: false, fullscreenControl: false, motionTracking: false,
+    motionTrackingControl: false, panControl: false, zoomControl: false, linksControl: true, showRoadLabels: true, clickToGo: true
+  });
+  pano.addListener("pano_changed", onPanoChanged);
+  renderProgress();
+  placeAtStart();
+};
+
+/* Load Google only with a key. Without one, the page still shows the radio, time and weather. */
+(function boot() {
+  if (location.protocol === "file:") { showVeil("This page needs a web address.", "Google Street View doesn't run from a file on your disk. Open it from the test website. The radio below still works."); return; }
+  const key = getKey();
+  if (!key) { showVeil("Paste the Google key to see the street.", "The key stays in this browser only. The radio below works without it.", true); return; }
+  const s = document.createElement("script");
+  s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&v=weekly&loading=async&callback=initStreet";
+  s.async = true;
+  s.onerror = () => showVeil("Couldn't reach Google.", "Check your connection. The radio below still works.");
+  document.head.appendChild(s);
+})();
+
+/* Exposed for the offline test only. */
+window.__walkMath = { distanceM, bearing, angleDiff, chooseLink, pointAt };
+</script>
+</body>
+</html>

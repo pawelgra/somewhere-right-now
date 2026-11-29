@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Somewhere, right now.</title>
+<meta name="description" content="Prototype: a real place, its live camera and its local radio, right now.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one place per screen. Camera is the window, the side panel is the place's voice.
+   Desktop: camera left (large), panel right. Mobile: camera on top, panel below, controls in thumb reach. */
+:root {
+  --night: #0a0d12;        /* page ground: city at night */
+  --dusk: #121821;         /* raised surfaces */
+  --line: #232c38;         /* hairlines */
+  --fog: #e8ecf0;          /* primary text */
+  --haze: #9aa6b4;         /* secondary text (AA on --night) */
+  --sodium: #f4b860;       /* accent: street-lamp amber */
+  --signal: #ff5a4e;       /* LIVE dot only */
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--fog);
+  font: 400 15px/1.55 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--fog); text-underline-offset: 3px; }
+a:hover { color: var(--sodium); }
+:focus-visible { outline: 2px solid var(--sodium); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.app {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* Header */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { font: 500 17px/1 var(--font-display); letter-spacing: -0.01em; margin: 0; }
+.brand span { color: var(--haze); font-weight: 300; }
+.proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); }
+
+/* Stage */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+
+.window { position: relative; min-width: 0; }
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  min-height: 200px;           /* YouTube: player must be at least 200x200 */
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--dusk);
+  border: 1px solid var(--line);
+}
+.frame iframe, .frame #player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cam-fallback {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; gap: 8px;
+  text-align: center; padding: 24px;
+  background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%);
+}
+.cam-fallback strong { font: 500 18px/1.3 var(--font-display); }
+.cam-fallback p { margin: 0; color: var(--haze); max-width: 40ch; }
+
+/* Label row under the camera (never on top of the player) */
+.cam-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
+.badge { display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fog); }
+.badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--haze); }
+.badge[data-state="live"] .dot { background: var(--signal); box-shadow: 0 0 0 0 rgba(255, 90, 78, 0.6); animation: pulse 2.4s ease-out infinite; }
+.badge[data-state="off"] { color: var(--haze); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 78, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(255, 90, 78, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 90, 78, 0); } }
+
+/* Panel */
+.panel { display: grid; gap: 22px; min-width: 0; }
+.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); margin: 0 0 10px; }
+.where h2 { font: 600 clamp(30px, 4.2vw, 46px)/1.02 var(--font-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+.where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
+
+.now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.now div { background: var(--night); padding: 14px 16px; min-width: 0; }
+.now dt { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 8px; }
+.now dd { margin: 0; font: 400 26px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.now dd small { display: block; margin-top: 6px; font: 400 13px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
+
+/* Radio */
+.radio { display: grid; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--dusk); border: 1px solid var(--line); }
+.radio-head { display: flex; align-items: center; gap: 14px; }
+.play {
+  flex: none; width: 56px; height: 56px; border-radius: 50%;
+  border: 0; cursor: pointer;
+  background: var(--sodium); color: #1a1206;
+  display: grid; place-items: center;
+  transition: transform .15s ease;
+}
+.play:hover { transform: scale(1.04); }
+.play:active { transform: scale(0.97); }
+.play svg { width: 22px; height: 22px; }
+.station { min-width: 0; }
+.station .name { font: 600 16px/1.25 var(--font-body); margin: 0; }
+.station .about { font-size: 13px; color: var(--haze); margin: 2px 0 0; }
+.status { font: 400 12px/1.4 var(--font-data); color: var(--haze); min-height: 1.4em; margin: 0; }
+.status[data-tone="ok"] { color: var(--fog); }
+.status[data-tone="warn"] { color: var(--sodium); }
+.eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; margin-right: 8px; vertical-align: -1px; }
+.eq i { width: 2px; background: var(--sodium); height: 3px; }
+.radio[data-playing="true"] .eq i { animation: eq 1s ease-in-out infinite; }
+.radio[data-playing="true"] .eq i:nth-child(2) { animation-delay: .2s; }
+.radio[data-playing="true"] .eq i:nth-child(3) { animation-delay: .4s; }
+@keyframes eq { 0%,100% { height: 3px; } 50% { height: 10px; } }
+.vol { display: flex; align-items: center; gap: 10px; }
+.vol label { font-size: 13px; color: var(--haze); flex: none; }
+.vol input { width: 100%; accent-color: var(--sodium); min-height: 24px; }
+.retry { justify-self: start; background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 8px 14px; font: 500 13px/1 var(--font-body); cursor: pointer; }
+.retry:hover { border-color: var(--sodium); }
+
+/* Next place */
+.next {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 16px 18px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: transparent; color: var(--fog);
+  font: 500 16px/1.2 var(--font-display); cursor: pointer; text-align: left;
+}
+.next:hover { border-color: var(--sodium); }
+.next .count { font: 400 12px/1 var(--font-data); color: var(--haze); }
+.next svg { width: 20px; height: 20px; flex: none; }
+
+/* Footer */
+.credits { font-size: 12px; color: var(--haze); display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.credits p { margin: 0; }
+
+/* Mobile: a sticky play bar keeps the radio in thumb reach */
+@media (max-width: 900px) {
+  .where h2 { font-size: 34px; }
+  .panel { padding-bottom: 8px; }
+}
+
+.fade { animation: fade .5s ease both; }
+@keyframes fade { from { opacity: 0.35; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="brand">Somewhere, <span>right now.</span></h1>
+    <p class="proto" aria-label="Prototype for internal testing">Prototype · internal test</p>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="window" aria-label="Camera">
+      <div class="frame" id="frame">
+        <div id="player" title="Live camera"></div>
+        <div class="cam-fallback" id="camFallback" hidden>
+          <strong>The camera is resting.</strong>
+          <p id="camFallbackText">We couldn't load the image from this place. The radio keeps playing.</p>
+        </div>
+      </div>
+      <div class="cam-meta">
+        <span class="badge" id="camBadge" data-state="off"><span class="dot" aria-hidden="true"></span><span id="camBadgeText">Connecting camera</span></span>
+        <span id="camCredit"></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="placeName">
+      <div class="where fade" id="where">
+        <p class="eyebrow" id="placeCountry"></p>
+        <h2 id="placeName"></h2>
+        <p class="line" id="placeLine"></p>
+      </div>
+
+      <dl class="now">
+        <div><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
+        <div><dt>Weather</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
+      </dl>
+
+      <div class="radio" id="radio" data-playing="false" aria-labelledby="stationName">
+        <div class="radio-head">
+          <button class="play" id="playBtn" type="button" aria-pressed="false" aria-label="Play local radio">
+            <svg id="iconPlay" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+            <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <div class="station">
+            <p class="name"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="stationName"></span></p>
+            <p class="about" id="stationAbout"></p>
+          </div>
+        </div>
+        <p class="status" id="radioStatus" role="status" aria-live="polite">Press play to hear this place.</p>
+        <button class="retry" id="retryBtn" type="button" hidden>Try the radio again</button>
+        <div class="vol">
+          <label for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="100" value="80">
+        </div>
+        <audio id="audio" preload="none"></audio>
+      </div>
+
+      <button class="next" id="nextBtn" type="button">
+        <span>Take me somewhere else <span class="count" id="count"></span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </section>
+  </main>
+
+  <footer class="credits">
+    <p id="credits"></p>
+    <p>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</p>
+    <p>Prototype for internal testing. Streams belong to their owners.</p>
+  </footer>
+</div>
+
+<script>
+/* ---------- Data: one record per place. Radio and camera always from the same city. ---------- */
+const PLACES = [
+  {
+    id: "rotterdam-erasmusbrug",
+    city: "Rotterdam",
+    country: "Netherlands",
+    name: "Erasmusbrug, Kop van Zuid",
+    line: "The Swan bridge over the Nieuwe Maas, with the cruise terminal and the river traffic below.",
+    lat: 51.909, lon: 4.487, tz: "Europe/Amsterdam",
+    cameras: [
+      { yt: "nFozEhYTEMo", credit: "Rotterdam Make It Happen" },
+      { yt: "gsViKzj7nuQ", credit: "Rotterdam Make It Happen" }
+    ],
+    radio: [
+      { name: "Radio Rijnmond", about: "Regional public radio, Rotterdam", url: "https://d2e9xgjjdd9cr5.cloudfront.net/icecast/rijnmond/radio-mp3" },
+      { name: "Radio Rijnmond", about: "Regional public radio, Rotterdam", url: "https://d2e9xgjjdd9cr5.cloudfront.net/icecast/rijnmond/radio-aacp" }
+    ]
+  },
+  {
+    id: "rotterdam-nieuwe-waterweg",
+    city: "Rotterdam",
+    country: "Netherlands",
+    name: "Nieuwe Waterweg, Port of Rotterdam",
+    line: "The canal that carries ships from the North Sea into Europe's largest port.",
+    lat: 51.95, lon: 4.15, tz: "Europe/Amsterdam",
+    cameras: [
+      { yt: "_KVWehizoNU", credit: "Port of Rotterdam" }
+    ],
+    radio: [
+      { name: "Radio Rijnmond", about: "Regional public radio, Rotterdam", url: "https://d2e9xgjjdd9cr5.cloudfront.net/icecast/rijnmond/radio-mp3" },
+      { name: "Radio Rijnmond", about: "Regional public radio, Rotterdam", url: "https://d2e9xgjjdd9cr5.cloudfront.net/icecast/rijnmond/radio-aacp" }
+    ]
+  },
+  {
+    id: "lisbon-tejo",
+    city: "Lisbon",
+    country: "Portugal",
+    name: "The Tagus at the river mouth",
+    line: "Where the Tejo opens to the Atlantic, watched from the port's traffic tower.",
+    lat: 38.696, lon: -9.232, tz: "Europe/Lisbon",
+    cameras: [
+      { yt: "FE-JfjvXFEU", credit: "Porto de Lisboa (APL)" },
+      { yt: "Asr_I2BMS3c", credit: "Porto de Lisboa (APL)" }
+    ],
+    radio: [
+      { name: "Antena 1", about: "Public radio (RTP), broadcast from Lisbon", url: "https://radiocast.rtp.pt/antena180a.mp3" },
+      { name: "TSF Rádio Notícias", about: "News radio, broadcast from Lisbon", url: "https://directo.tsf.pt/tsfdirecto.mp3" }
+    ]
+  }
+];
+
+/* ---------- Helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Rain showers",82:"Violent showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm, hail",99:"Thunderstorm, hail" };
+
+let index = 0;
+let wantRadio = false;      // the listener pressed play and has not paused
+let radioTry = 0;           // which radio source we are on
+let camTry = 0;             // which camera source we are on
+let player = null;          // YouTube player
+let ytReady = false;
+let liveCheckTimer = null;
+let stallTimer = null;
+
+const place = () => PLACES[index];
+
+/* ---------- Local time ---------- */
+function renderTime() {
+  const p = place();
+  const now = new Date();
+  $("localTime").textContent = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: p.tz }).format(now);
+  $("localDay").textContent = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: p.tz }).format(now);
+}
+setInterval(renderTime, 10000);
+
+/* ---------- Weather (Open-Meteo, no key) ---------- */
+let weatherReq = 0;
+async function loadWeather() {
+  const p = place();
+  const req = ++weatherReq;
+  $("temp").textContent = "—";
+  $("sky").textContent = "Checking the sky";
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + p.lat + "&longitude=" + p.lon + "&current=temperature_2m,weather_code,is_day&timezone=auto";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (req !== weatherReq) return;              // place changed meanwhile
+    const c = data && data.current;
+    if (!c || typeof c.temperature_2m !== "number") throw new Error("bad data");
+    $("temp").textContent = Math.round(c.temperature_2m) + "°C";
+    const sky = WMO[c.weather_code] || "Weather unknown";
+    $("sky").textContent = c.is_day === 0 && c.weather_code <= 1 ? (c.weather_code === 0 ? "Clear night" : "Mostly clear night") : sky;
+  } catch (e) {
+    if (req !== weatherReq) return;
+    $("temp").textContent = "—";
+    $("sky").textContent = "Weather unavailable right now";
+  }
+}
+
+/* ---------- Radio ---------- */
+const audio = $("audio");
+audio.volume = 0.8;
+
+function setRadioStatus(text, tone) {
+  $("radioStatus").textContent = text;
+  $("radioStatus").dataset.tone = tone || "";
+}
+function setPlayingUI(on) {
+  $("radio").dataset.playing = on ? "true" : "false";
+  $("playBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  $("playBtn").setAttribute("aria-label", on ? "Pause local radio" : "Play local radio");
+  $("iconPlay").hidden = on;
+  $("iconPause").hidden = !on;
+}
+function renderStation() {
+  const s = place().radio[Math.min(radioTry, place().radio.length - 1)];
+  $("stationName").textContent = s.name;
+  $("stationAbout").textContent = s.about;
+}
+function startRadio() {
+  const sources = place().radio;
+  if (radioTry >= sources.length) {
+    wantRadio = false;
+    setPlayingUI(false);
+    setRadioStatus("The radio from this place is silent right now. The camera is still here.", "warn");
+    $("retryBtn").hidden = false;
+    return;
+  }
+  renderStation();
+  $("retryBtn").hidden = true;
+  setRadioStatus("Tuning in…");
+  audio.src = sources[radioTry].url;
+  const p = audio.play();
+  if (p && p.catch) p.catch((err) => {
+    if (err && err.name === "NotAllowedError") {          // browser needs a tap first
+      wantRadio = false; setPlayingUI(false);
+      setRadioStatus("Press play to hear this place.");
+    }
+    // other errors are handled by the 'error' event
+  });
+  clearTimeout(stallTimer);
+  stallTimer = setTimeout(() => { if (wantRadio && audio.readyState < 3) nextRadioSource(); }, 12000);
+}
+function nextRadioSource() {
+  if (!wantRadio) return;
+  radioTry += 1;
+  startRadio();
+}
+function stopRadio() {
+  clearTimeout(stallTimer);
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+}
+audio.addEventListener("playing", () => {
+  clearTimeout(stallTimer);
+  setPlayingUI(true);
+  setRadioStatus("Live from " + place().city, "ok");
+  updateMediaSession();
+});
+audio.addEventListener("waiting", () => { if (wantRadio) setRadioStatus("Buffering…"); });
+audio.addEventListener("error", () => { if (wantRadio && audio.getAttribute("src")) nextRadioSource(); });
+audio.addEventListener("pause", () => { if (!wantRadio) { setPlayingUI(false); setRadioStatus("Paused."); } });
+
+$("playBtn").addEventListener("click", () => {
+  if (wantRadio) {
+    wantRadio = false;
+    stopRadio();
+    setPlayingUI(false);
+    setRadioStatus("Paused.");
+  } else {
+    wantRadio = true;
+    radioTry = 0;
+    startRadio();
+  }
+});
+$("retryBtn").addEventListener("click", () => { wantRadio = true; radioTry = 0; startRadio(); });
+$("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value) / 100; });
+
+/* Lock screen / headphone controls */
+function updateMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  const p = place();
+  const s = p.radio[Math.min(radioTry, p.radio.length - 1)];
+  navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: p.name + ", " + p.city, album: "Somewhere, right now." });
+  try {
+    navigator.mediaSession.setActionHandler("play", () => { if (!wantRadio) $("playBtn").click(); });
+    navigator.mediaSession.setActionHandler("pause", () => { if (wantRadio) $("playBtn").click(); });
+    navigator.mediaSession.setActionHandler("nexttrack", () => goNext());
+  } catch (e) {}
+}
+
+/* ---------- Camera (YouTube IFrame Player API, always muted: sound comes from the radio) ---------- */
+function setBadge(state, text) {
+  $("camBadge").dataset.state = state;
+  $("camBadgeText").textContent = text;
+}
+function showCamFallback(show, text) {
+  $("camFallback").hidden = !show;
+  if (text) $("camFallbackText").textContent = text;
+}
+function currentCamera() { return place().cameras[camTry]; }
+
+function loadCamera() {
+  const cam = currentCamera();
+  if (!cam) {
+    setBadge("off", "Camera unavailable");
+    showCamFallback(true, "We couldn't load the image from this place. The radio keeps playing.");
+    $("camCredit").textContent = "";
+    return;
+  }
+  showCamFallback(false);
+  setBadge("off", "Connecting camera");
+  $("camCredit").innerHTML = "";
+  const a = document.createElement("a");
+  a.href = "https://www.youtube.com/watch?v=" + cam.yt;
+  a.target = "_blank"; a.rel = "noopener";
+  a.textContent = "Camera: " + cam.credit;
+  $("camCredit").appendChild(a);
+  if (!ytReady) return;                        // onYouTubeIframeAPIReady will call us again
+  if (!player) {
+    player = new YT.Player("player", {
+      videoId: cam.yt,
+      host: "https://www.youtube-nocookie.com",
+      playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1, iv_load_policy: 3 },
+      events: { onReady: onCamReady, onStateChange: onCamState, onError: onCamError }
+    });
+  } else {
+    player.loadVideoById(cam.yt);
+    player.mute();
+  }
+  armCamWatchdog();
+}
+function onCamReady(e) {
+  e.target.mute();
+  e.target.playVideo();
+  const iframe = e.target.getIframe();
+  iframe.setAttribute("title", "Camera: " + place().name + ", " + place().city);
+}
+function onCamState(e) {
+  if (e.data === YT.PlayerState.PLAYING) {
+    clearTimeout(liveCheckTimer);
+    showCamFallback(false);
+    // Only say LIVE when YouTube itself reports a live broadcast.
+    const d = player.getVideoData ? player.getVideoData() : {};
+    if (d && d.isLive) setBadge("live", "Live camera");
+    else setBadge("off", "Camera (not confirmed live)");
+  } else if (e.data === YT.PlayerState.BUFFERING) {
+    if ($("camBadge").dataset.state !== "live") setBadge("off", "Connecting camera");
+  } else if (e.data === YT.PlayerState.ENDED) {
+    nextCamera();
+  }
+}
+function onCamError(e) {
+  // Opened straight from disk: YouTube refuses to play without a web address.
+  if (location.protocol === "file:") {
+    clearTimeout(liveCheckTimer);
+    setBadge("off", "Camera needs a web address");
+    showCamFallback(true, "YouTube cameras don't play when this file is opened from your disk. Use the link below to see this camera on YouTube. The radio keeps playing.");
+    return;
+  }
+  nextCamera();
+}
+function nextCamera() {
+  clearTimeout(liveCheckTimer);
+  if (location.protocol === "file:") { onCamError(); return; }
+  camTry += 1;
+  if (camTry >= place().cameras.length) {
+    if (player && player.stopVideo) player.stopVideo();
+    setBadge("off", "Camera unavailable");
+    showCamFallback(true, "The camera at this place isn't broadcasting right now. The radio keeps playing.");
+    return;
+  }
+  loadCamera();
+}
+function armCamWatchdog() {
+  clearTimeout(liveCheckTimer);
+  liveCheckTimer = setTimeout(() => {
+    const s = player && player.getPlayerState ? player.getPlayerState() : -1;
+    if (s !== YT.PlayerState.PLAYING) nextCamera();
+  }, 15000);
+}
+window.onYouTubeIframeAPIReady = () => { ytReady = true; loadCamera(); };
+/* If YouTube itself can't be reached, say so instead of waiting forever. */
+setTimeout(() => {
+  if (!ytReady) {
+    setBadge("off", "Camera unavailable");
+    showCamFallback(true, "We couldn't reach the camera service. The radio keeps playing.");
+  }
+}, 15000);
+
+/* YouTube must not play in the background; the radio may. */
+document.addEventListener("visibilitychange", () => {
+  if (!player || !player.getPlayerState) return;
+  if (document.hidden) player.pauseVideo();
+  else { player.playVideo(); }
+});
+
+/* ---------- Place ---------- */
+function renderPlace() {
+  const p = place();
+  const w = $("where");
+  w.classList.remove("fade"); void w.offsetWidth; w.classList.add("fade");
+  $("placeCountry").textContent = p.city + ", " + p.country;
+  $("placeName").textContent = p.name;
+  $("placeLine").textContent = p.line;
+  $("count").textContent = (index + 1) + " / " + PLACES.length;
+  const credits = [...new Set(p.cameras.map(c => c.credit))].join(", ");
+  $("credits").textContent = "Camera: " + credits + " via YouTube. Radio: " + [...new Set(p.radio.map(r => r.name))].join(", ") + ".";
+  document.title = p.city + ": " + p.name + " · Somewhere, right now.";
+  renderTime();
+  loadWeather();
+  radioTry = 0;
+  renderStation();
+  camTry = 0;
+  loadCamera();
+}
+function goNext() {
+  index = (index + 1) % PLACES.length;
+  const keepPlaying = wantRadio;
+  stopRadio();
+  renderPlace();
+  if (keepPlaying) { wantRadio = true; startRadio(); }
+  else { setPlayingUI(false); setRadioStatus("Press play to hear this place."); $("retryBtn").hidden = true; }
+}
+$("nextBtn").addEventListener("click", goNext);
+
+/* Start somewhere random */
+index = Math.floor(Math.random() * PLACES.length);
+renderPlace();
+</script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>
