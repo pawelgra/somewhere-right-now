@@ -428,7 +428,7 @@ function step() {
 
   if (distanceM(here, target) <= ARRIVE_M) {           // arrived at a waypoint
     wpIndex++; renderProgress();
-    if (target.stop) { showStop(target.stop, here); setWalkUI(true, "Stopping at " + target.stop.title + "."); schedule(STOP_MS); }
+    if (target.stop) { showStop(target.stop, here); setWalkUI(true, "Stopping at " + target.stop.title + "."); schedule(wpIndex === 1 ? 5000 : STOP_MS); }
     else schedule(400);
     return;
   }
@@ -449,6 +449,7 @@ function step() {
     setWalkUI(true, "Walking towards the next stop.");
     schedule(STEP_MS);
   } else {
+    if (!(pano.getLinks() || []).length) { jump(here, want); return; }   // a photo with no way on: find Google's street photos nearby
     wpIndex++; renderProgress(); schedule(300);        // no street goes that way: aim for the next point instead of teleporting
   }
 }
@@ -457,7 +458,7 @@ function step() {
 function jump(here, want) {
   const ahead = distanceM(here, WALK.points[wpIndex]) < 40 ? WALK.points[wpIndex] : pointAt(here, want, 25);
   bump("lookup");
-  sv.getPanorama({ location: ahead, radius: 30, source: google.maps.StreetViewSource.OUTDOOR, preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+  sv.getPanorama({ location: ahead, radius: 30, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
     if (!walking) return;
     if (status === "OK" && data && data.location && data.location.pano !== pano.getPano()) {
       bump("jump"); cameFrom = pano.getPano(); pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 });
@@ -533,7 +534,7 @@ function onPanoChanged(p) {
 
 function placeAtStart() {
   bump("lookup");
-  sv.getPanorama({ location: WALK.points[0], radius: 50, source: google.maps.StreetViewSource.OUTDOOR, preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+  sv.getPanorama({ location: WALK.points[0], radius: 50, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
     if (status !== "OK") { showVeil("No street photos here.", "Google has no outdoor panorama at the start of this walk. The radio still works."); return; }
     pano.setPano(data.location.pano);
     pano.setPov({ heading: bearing(WALK.points[0], WALK.points[1]), pitch: 0 });
