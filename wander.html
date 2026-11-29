@@ -289,15 +289,15 @@ const CITIES = [
       { name: "Rue Mouffetard", lat: 48.84250, lng: 2.34980, heading: 180 } ] }
 ];
 /* Take Me Somewhere: ?city=… or a random city, never the same one twice in a row. */
-const WALK = (() => {
-  const want = new URLSearchParams(location.search).get("city");
+function pickCity(want) {
   let last = null; try { last = localStorage.getItem("srn-last-city"); } catch (e) {}
   const pool = CITIES.filter((c) => c.id !== last);
   const c = CITIES.find((x) => x.id === want) || pool[Math.floor(Math.random() * pool.length)];
   try { localStorage.setItem("srn-last-city", c.id); } catch (e) {}
   c.start = c.starts[Math.floor(Math.random() * c.starts.length)];
   return c;
-})();
+}
+let WALK = pickCity(new URLSearchParams(location.search).get("city"));
 
 /* Pace: a calm walk, not a game. */
 const NOTE_MS = 9000;         // pause to read a note about a place we pass
@@ -319,13 +319,28 @@ const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 const DAILY_PANO_CAP = 150;  // our own safety cap: Google has no hard daily limit for Street View, so we stop the walk ourselves
 
 const $ = (id) => document.getElementById(id);
-document.title = "Somewhere, right now. · " + WALK.city;
-$("eyebrow").textContent = WALK.city + ", " + WALK.country;
-$("placeName").textContent = "Wandering from " + WALK.start.name;
-$("here").textContent = WALK.start.name + ", " + WALK.city;
-$("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
-$("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
-$("radioCredit").textContent = "Radio: " + WALK.radio.map((r) => r.name).join(" / ") + ", live.";
+/* Everything on the page that belongs to the city: text, radio stations, weather, cameras. */
+function applyCity() {
+  document.title = "Somewhere, right now. · " + WALK.city;
+  $("eyebrow").textContent = WALK.city + ", " + WALK.country;
+  $("placeName").textContent = "Wandering from " + WALK.start.name;
+  $("here").textContent = WALK.start.name + ", " + WALK.city;
+  $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
+  $("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
+  $("radioCredit").textContent = "Radio: " + WALK.radio.map((r) => r.name).join(" / ") + ", live.";
+  $("stations").innerHTML = "";
+  WALK.radio.forEach((st, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = st.name; b.setAttribute("aria-pressed", String(i === 0));
+    b.addEventListener("click", () => { radioIdx = i; radioFails = 0; wantRadio = true; startRadio(); });
+    $("stations").appendChild(b);
+  });
+  $("temp").textContent = "—"; $("sky").textContent = "Checking the sky"; loadWeather(); renderTime();
+  const cams = WALK.cams || [];
+  $("camBtn").hidden = !cams.length; $("camCredit").hidden = !cams.length;
+  $("camCredit").textContent = cams.length ? "Live camera: " + cams.map((c) => c.about).join(" / ") + ", via YouTube." : "";
+  $("caption").hidden = true;
+}
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ===================== Geometry (pure functions, no Google needed) ===================== */
@@ -368,7 +383,7 @@ function renderTime() {
 }
 renderTime(); setInterval(renderTime, 10000);
 const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Rain showers",81:"Rain showers",82:"Violent showers",95:"Thunderstorm" };
-(async function loadWeather() {
+async function loadWeather() {
   try {
     const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + WALK.lat + "&longitude=" + WALK.lon + "&current=temperature_2m,weather_code,is_day&timezone=auto");
     if (!res.ok) throw new Error(res.status);
@@ -377,18 +392,12 @@ const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"
     $("temp").textContent = Math.round(c.temperature_2m) + "°C";
     $("sky").textContent = WMO[c.weather_code] || "Weather unknown";
   } catch (e) { $("sky").textContent = "Weather unavailable right now"; }
-})();
+}
 
 /* ===================== Radio (same as index.html, simplified) ===================== */
 const audio = $("audio"); audio.volume = 0.8;
 let wantRadio = false, radioIdx = 0, radioFails = 0, stallTimer = null;
 /* Station buttons: every station is from the same city as the street. */
-WALK.radio.forEach((s, i) => {
-  const b = document.createElement("button");
-  b.type = "button"; b.textContent = s.name; b.setAttribute("aria-pressed", String(i === 0));
-  b.addEventListener("click", () => { radioIdx = i; radioFails = 0; wantRadio = true; startRadio(); });
-  $("stations").appendChild(b);
-});
 function radioFailed() { radioFails++; radioIdx = (radioIdx + 1) % WALK.radio.length; startRadio(); }
 function setRadioStatus(t, tone) { $("radioStatus").textContent = t; $("radioStatus").dataset.tone = tone || ""; }
 function setPlayingUI(on) {
@@ -647,6 +656,7 @@ function startOrPause() {
   if (!pano) return;
   if (walking) { clearTimeout(tick); setWalkUI(false, "Paused. Look around, then resume when you like."); return; }
   if (ended) { ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; placeAtStart(); return; }
+  if (!wantRadio && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
   setWalkUI(true, "Wandering.");
   step();
 }
@@ -692,15 +702,23 @@ async function showCam(i) {
   });
   camWatch = setTimeout(() => { if (camIdx === i && $("cam").dataset.live !== "true") camLabel(c.name + " · not broadcasting now", false); }, 15000);
 }
-if ((WALK.cams || []).length) {
-  $("camBtn").hidden = false;
-  $("camCredit").hidden = false;
-  $("camCredit").textContent = "Live camera: " + WALK.cams.map((c) => c.about).join(" / ") + ", via YouTube.";
-}
 $("camBtn").addEventListener("click", () => showCam(camIdx + 1));
 $("camClose").addEventListener("click", () => showCam(-1));
 
-$("elsewhereBtn").addEventListener("click", () => { location.search = "?v=" + Date.now().toString(36); });
+/* Take me somewhere else: a new city in one click. The walk and the radio start straight away
+   (the click itself lets the browser play sound, so no second click is needed). */
+$("elsewhereBtn").addEventListener("click", () => {
+  clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
+  showCam(-1);
+  WALK = pickCity(null);
+  try { history.replaceState(null, "", "?city=" + WALK.id); } catch (e) {}
+  ended = false; counters.pano = 0; $("cPano").textContent = "0";
+  visited.clear(); seenNotes.clear(); trail = []; loopSteps = 0; pendingNote = null; cameFrom = null; sinceTurn = 0; walkDir = WALK.start.heading;
+  applyCity();
+  stopRadio(); radioIdx = 0; radioFails = 0; wantRadio = true; startRadio();
+  if (pano && sv) { setWalkUI(false, "Going to " + WALK.city + "…"); placeAtStart(true); }
+});
+applyCity();
 function setCinema(on) {
   document.body.classList.toggle("cinema", on);
   $("fsBtn").setAttribute("aria-pressed", String(on));
@@ -757,7 +775,7 @@ function onPanoChanged(p) {
   });
 }
 
-function placeAtStart() {
+function placeAtStart(autostart) {
   bump("lookup");
   sv.getPanorama({ location: { lat: WALK.start.lat, lng: WALK.start.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
     if (status !== "OK") { showVeil("No street photos here.", "Google has no outdoor panorama at this starting point. Take me somewhere else. The radio still works."); return; }
@@ -767,6 +785,7 @@ function placeAtStart() {
     $("veil").hidden = true;
     $("walkBtn").disabled = false;
     setWalkUI(false, "Ready in " + WALK.city + ". The guide wanders for you. Touch the street to take over.");
+    if (autostart && dailyCount(0) < DAILY_PANO_CAP) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, "Wandering."); step(); } }, 1500);
   });
 }
 
