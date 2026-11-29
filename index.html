@@ -145,6 +145,22 @@ body.cinema #map { height: 200px; }
 .intro-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--haze); font-size: 20px; cursor: pointer; }
 .intro-x:hover { color: var(--fog); background: #26303d; }
 @media (max-width: 560px) { .intro { grid-template-columns: 1fr; gap: 8px; } }
+.fs-icon { position: absolute; top: 10px; left: 10px; z-index: 5; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(11,14,19,.62); color: #fff; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); }
+.fs-icon:hover { background: rgba(11,14,19,.85); border-color: var(--sodium); }
+.fs-icon svg { width: 20px; height: 20px; }
+.timeline { list-style: none; margin: 14px 0 0; padding: 0; display: flex; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); }
+.timeline li { flex: 1 1 0; min-width: 0; position: relative; padding-top: 20px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--haze); }
+.timeline li::before { content: ""; position: absolute; top: 0; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--night); border: 2px solid var(--line); box-sizing: border-box; }
+.timeline li::after { content: ""; position: absolute; top: 6px; left: 0; width: 100%; height: 2px; background: transparent; z-index: -0; }
+.timeline li[data-state="done"]::after { background: var(--sodium); }
+.timeline li:first-child::after { left: 50%; width: 50%; }
+.timeline li:last-child::after { width: 50%; }
+.timeline li[data-state="done"]::before { background: var(--sodium); border-color: var(--sodium); }
+.timeline li[data-state="next"]::before { border-color: var(--sodium); box-shadow: 0 0 0 4px rgba(242,184,75,.18); }
+.timeline li[data-state="done"], .timeline li[data-state="next"] { color: var(--fog); }
+.timeline li[data-state="next"] { font-weight: 600; }
+.timeline span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 4px; }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
 .route-stops li::before { content: counter(st); position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); font: 500 10px/18px var(--font-data); text-align: center; }
@@ -197,6 +213,9 @@ body.cinema #map { height: 200px; }
     <section class="window" aria-label="Street walk">
       <div class="frame">
         <div id="street" role="application" aria-label="Street view. Drag to look around. Any interaction pauses the walk."></div>
+        <button class="fs-icon" id="fsBtn" type="button" aria-pressed="false" aria-label="Cinema mode" title="Cinema mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="fsPath" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
         <div class="cam" id="cam" hidden>
           <div class="cam-bar"><span class="tag" id="camTag">Camera</span><button type="button" id="camClose" aria-label="Close live camera">×</button></div>
           <div class="cam-video"><div id="camPlayer"></div></div>
@@ -222,7 +241,6 @@ body.cinema #map { height: 200px; }
           <svg viewBox="0 0 24 24" aria-hidden="true"><path id="walkIcon" fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
           <span id="walkLabel">Start the walk</span>
         </button>
-        <button class="ghost" id="fsBtn" type="button" aria-pressed="false">Cinema mode</button>
         <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
         <button class="ghost" id="elsewhereBtn" type="button">Take me somewhere else</button>
         <div class="picker" id="picker">
@@ -232,9 +250,10 @@ body.cinema #map { height: 200px; }
             <ul class="picker-list" id="pickerList" role="listbox" aria-label="Walks" tabindex="-1"></ul>
           </div>
         </div>
-        <div class="progress" id="progress" aria-hidden="true"></div>
         <p class="walk-state" id="walkState" role="status" aria-live="polite"></p>
       </div>
+
+      <ol class="timeline" id="timeline" aria-label="Stops on this walk" hidden></ol>
 
       <div class="intro" id="intro" hidden>
         <p><b>Choose a walk</b> A set route from A to B, 15–25 minutes on foot, with stops at places worth seeing.</p>
@@ -259,7 +278,6 @@ body.cinema #map { height: 200px; }
         <p class="eyebrow" id="eyebrow">Somewhere</p>
         <h2 id="placeName">Wandering</h2>
         <p class="line" id="routeAbout" hidden></p>
-        <ol class="route-stops" id="routeStops" hidden></ol>
       </div>
 
       <dl class="now">
@@ -712,6 +730,8 @@ const PUSH_ZOOM = 0.5;
 const FADE_WAIT_MS = 1400;   // time for the next photo to load before we blend into it       // how far we lean forward (Street View zoom level)
 const GLANCE_EVERY = 5;      // every few steps, look around like a person would
 const GLANCE_DEG = 40;       // how far to the side we look
+const ROUTE_STEP_MS = 2700;  // on a walk from A to B: brisker between stops
+const LOOK_MS = 16000;       // at a stop: a slow look all around
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 /* Cost guard. Google bills the opening of the street view (measured 29.11.2026: a few dozen billed requests
@@ -726,7 +746,7 @@ function applyCity() {
   $("eyebrow").textContent = WALK.city + ", " + WALK.country;
   $("placeName").textContent = ROUTE ? ROUTE.title : "Wandering from " + WALK.start.name;
   $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · about " + ROUTE.minutes + " min on foot" : "");
-  $("routeAbout").hidden = $("routeStops").hidden = !ROUTE;
+  $("routeAbout").hidden = $("timeline").hidden = !ROUTE;
   if (ROUTE) { $("routeAbout").textContent = ROUTE.about || ""; renderRouteStops(); }
   $("here").textContent = WALK.start.name + ", " + WALK.city;
   $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
@@ -879,21 +899,18 @@ const bump = (k) => { counters[k]++; $("c" + k[0].toUpperCase() + k.slice(1)).te
 
 let ROUTE = null, wpIndex = 0;                     // a walk from A to B, or null when wandering
 function renderRouteStops() {
-  const ol = $("routeStops"); ol.innerHTML = "";
+  const ol = $("timeline"); ol.innerHTML = "";
   if (!ROUTE) return;
   let next = true;
   ROUTE.stops.forEach((s, i) => {
     if (!s.name) return;
-    const li = document.createElement("li"); li.textContent = s.name;
+    const li = document.createElement("li"); li.innerHTML = "<span></span>"; li.firstChild.textContent = s.name; li.title = s.name;
     li.dataset.state = i < wpIndex ? "done" : next ? (next = false, "next") : "";
+    if (li.dataset.state === "next") li.setAttribute("aria-current", "step");
     ol.appendChild(li);
   });
 }
-function renderProgress() {
-  $("progress").innerHTML = ""; renderRouteStops();
-  if (!ROUTE) return;
-  ROUTE.stops.forEach((p, i) => { const el = document.createElement("i"); el.dataset.done = String(i < wpIndex); $("progress").appendChild(el); });
-}
+function renderProgress() { renderRouteStops(); }
 function setWalkUI(on, stateText) {
   walking = on;
   $("walkLabel").textContent = on ? "Pause the walk" : (ended ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
@@ -903,6 +920,19 @@ function setWalkUI(on, stateText) {
 function schedule(ms) { clearTimeout(tick); if (walking) tick = setTimeout(step, ms); }
 
 /* Smoothly turn the head. With reduced motion: turn instantly. */
+/* At a stop: turn slowly all the way round, looking a little up at the buildings. */
+function lookAround(ms) {
+  cancelAnimationFrame(turnAnim);
+  if (reduceMotion) return;
+  const h0 = pano.getPov().heading, t0 = performance.now();
+  const frame = (t) => {
+    if (!walking) return;
+    const k = Math.min(1, (t - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    pano.setPov({ heading: (h0 + 360 * e) % 360, pitch: 8 * Math.sin(Math.PI * k) });
+    if (k < 1) turnAnim = requestAnimationFrame(frame);
+  };
+  turnAnim = requestAnimationFrame(frame);
+}
 function turnTo(heading, done) {
   cancelAnimationFrame(turnAnim);
   const pov = pano.getPov();
@@ -1085,7 +1115,10 @@ function routeStep() {
   // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
   if (d <= ARRIVE_M || (wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)) {
     wpBest = Infinity; wpStall = 0; wpIndex++; renderProgress(); mapStops();
-    if (target.name) { showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length); schedule(wpIndex === 1 ? 7000 : NOTE_MS + 3000); }
+    if (target.name) {
+      showStop(target, here); setWalkUI(true, target.name + " · stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length);
+      const ms = wpIndex === 1 ? 9000 : LOOK_MS; lookAround(ms); schedule(ms + 900);
+    }
     else schedule(400);
     return;
   }
@@ -1097,15 +1130,10 @@ function routeStep() {
   const link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150);
   if (!link) { if (!(links || []).length) { jump(here, want); return; } wpIndex++; renderProgress(); mapStops(); schedule(300); return; }
   stepCount++;
-  if (stepCount % GLANCE_EVERY === 0 && !reduceMotion) {
-    const side = Math.random() < 0.5 ? -1 : 1, h = pano.getPov().heading;
-    turnTo(h + side * GLANCE_DEG, () => setTimeout(() => { if (walking) turnTo(h); }, 1300));
-    schedule(3600); return;
-  }
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
   turnTo(link.heading, () => setTimeout(() => moveTo(link), 250));
   setWalkUI(true, next ? "Walking to " + next.name + "." : "Walking.");
-  schedule(STEP_MS);
+  schedule(ROUTE_STEP_MS);
 }
 function finishRoute() {
   ended = true; clearTimeout(tick);
@@ -1361,7 +1389,8 @@ renderCards();
 function setCinema(on) {
   document.body.classList.toggle("cinema", on);
   $("fsBtn").setAttribute("aria-pressed", String(on));
-  $("fsBtn").textContent = on ? "Exit cinema" : "Cinema mode";
+  const lbl = on ? "Exit cinema mode" : "Cinema mode"; $("fsBtn").setAttribute("aria-label", lbl); $("fsBtn").title = lbl;
+  $("fsPath").setAttribute("d", on ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
 }
 $("fsBtn").addEventListener("click", () => {
   const on = !document.body.classList.contains("cinema");
