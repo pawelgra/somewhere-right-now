@@ -107,7 +107,7 @@ body.cinema .panel { align-self: center; }
 .progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
 .progress i[data-done="true"] { background: var(--sodium); }
 
-.caption { margin-top: 14px; padding: 14px 16px; border-left: 2px solid var(--sodium); background: var(--dusk); border-radius: 0 10px 10px 0; }
+.caption { margin-top: 14px; padding: 14px 16px; border-left: 2px solid #3a4656; background: var(--dusk); border-radius: 0 10px 10px 0; }
 .caption h3 { font: 600 18px/1.2 var(--font-display); margin: 0 0 4px; }
 .caption p { margin: 0; color: var(--haze); }
 .caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -118,18 +118,19 @@ body.cinema .panel { align-self: center; }
 
 /* Panel */
 .panel { display: grid; gap: 22px; min-width: 0; }
-.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); margin: 0 0 10px; }
+.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--haze); margin: 0 0 10px; }
 .where { position: relative; }
 .where h2 { font: 600 clamp(22px, 2.4vw, 30px)/1.08 var(--font-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
 .where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
 .now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
-.now div { position: relative; background: var(--night); padding: 14px 16px; min-width: 0; }
+/* Time and weather stay, with their icons, but quieter than the story and the radio. */
+.now div { position: relative; background: var(--night); padding: 12px 14px; min-width: 0; }
 /* A small line icon in the corner of each box: day or night, and the sky right now. Decorative; the text says the same. */
-.now-icon { position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; color: var(--sodium); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.now-icon { position: absolute; top: 11px; right: 12px; width: 22px; height: 22px; color: var(--sodium); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .now-icon:empty { display: none; }
-.now dt { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 8px; }
-.now dd { margin: 0; font: 400 26px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.now dd small { display: block; margin-top: 6px; font: 400 13px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
+.now dt { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 7px; }
+.now dd { margin: 0; font: 400 20px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.now dd small { display: block; margin-top: 4px; font: 400 12px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
 
 .radio { display: grid; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--dusk); border: 1px solid var(--line); }
 .radio-head { display: flex; align-items: center; gap: 14px; }
@@ -167,7 +168,7 @@ body.cinema #map { height: 200px; }
 .stop-tip span { display: block; font-size: 13px; line-height: 1.4; color: var(--haze); }
 .stop-tip span:empty, .stop-tip small:empty { display: none; }
 .photo-date.away { visibility: hidden; }   /* make room for a stop's tooltip */
-.stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
+.stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--haze); }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
 .route-stops li::before { content: counter(st); position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); font: 500 10px/18px var(--font-data); text-align: center; }
@@ -187,7 +188,7 @@ body.cinema #map { height: 200px; }
 .picker-intro { margin: 4px 10px 6px; font-size: 13px; line-height: 1.45; color: var(--haze); }
 .picker-pop[hidden] { display: none; }
 .picker-list { list-style: none; margin: 0; padding: 0; outline: none; overflow: auto; flex: 1; min-height: 0; }
-.picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); padding: 12px 10px 6px; }
+.picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--haze); padding: 12px 10px 6px; }
 .picker-list [role="option"] { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
 .picker-list [role="option"] small { font: 400 12px/1.2 var(--font-data); color: var(--haze); white-space: nowrap; }
 .picker-list [role="option"][aria-selected="true"], .picker-list [role="option"]:hover { background: #26303d; }
@@ -202,19 +203,24 @@ body.cinema #map { height: 200px; }
 .picker-list .opt-route { font-size: 13px; line-height: 1.35; color: var(--haze); }
 .picker-list [role="option"] small.opt-time { align-self: center; }
 /* Other walks: a row of cards under the street, and a list of every city */
-.elsewhere { margin-top: 14px; display: grid; gap: 8px; }
-.elsewhere-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.elsewhere-head span { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); }
-.elsewhere select { background: var(--dusk); color: var(--fog); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: 400 13px/1.2 var(--font-body); max-width: 60%; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: 72px; max-height: 72px; overflow: hidden; gap: 10px; }  /* one row: as many cards as fit */
-@media (max-width: 900px) { .cards { display: flex; max-height: none; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } .card { flex: 0 0 72%; scroll-snap-align: start; } }
-.card { display: flex; align-items: stretch; gap: 10px; min-width: 0; height: 72px; padding: 0 10px 0 0; border-radius: 12px; border: 1px solid var(--line); background: var(--dusk); color: var(--fog); cursor: pointer; text-align: left; overflow: hidden; font: inherit; }
+/* Recommended walks under the street: 3–4 wide cards, photo on top, the whole title, city with its country tag, length. */
+.elsewhere { margin-top: 22px; display: grid; gap: 10px; }
+.elsewhere-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.elsewhere-head h2 { margin: 0; font: 500 18px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.link-btn { background: none; border: 0; padding: 6px 0; min-height: 32px; color: var(--haze); font: 500 13px/1 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #3a4656; }
+.link-btn:hover { color: var(--fog); text-decoration-color: currentColor; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1180px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .card:nth-child(4) { display: none; } }
+@media (max-width: 900px) { .cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .card { flex: 0 0 min(72%, 280px); scroll-snap-align: start; } .card:nth-child(4) { display: flex; } }
+.card { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--dusk); color: var(--fog); cursor: pointer; text-align: left; overflow: hidden; font: inherit; }
 .card:hover { border-color: var(--sodium); }
-.card img, .card .noimg { flex: none; width: 72px; height: 72px; object-fit: cover; background: #222b36; }
-.card .t { display: grid; align-content: center; gap: 2px; min-width: 0; }
-.card b { font: 600 14px/1.2 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card small { font-size: 12px; color: var(--haze); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card .clock { font: 400 12px/1.2 var(--font-data); color: var(--sodium); }
+.card .card-img { position: relative; display: block; aspect-ratio: 2 / 1; background: #222b36; }
+.card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card .badge { position: absolute; top: 8px; left: 8px; padding: 4px 8px 3px; border-radius: 999px; background: var(--fog); color: var(--night); font: 600 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; }
+.card .t { display: grid; gap: 6px; padding: 10px 12px 12px; min-width: 0; }
+.card b { font: 600 14px/1.3 var(--font-body); text-wrap: balance; }
+.card .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--haze); }
+.card .card-meta .card-min { margin-left: auto; font: 400 12px/1 var(--font-data); }
 .debug { font: 400 12px/1.5 var(--font-data); color: var(--haze); border: 1px dashed var(--line); border-radius: 10px; padding: 12px 14px; }
 .debug b { color: var(--fog); font-weight: 500; font-variant-numeric: tabular-nums; }
 .debug p { margin: 0; }
@@ -232,7 +238,6 @@ body.cinema #map { height: 200px; }
 .frame .stop-tip { z-index: 8; }
 .frame #stopLabel { left: 60px; max-width: calc(100% - 76px); }
 .frame:has(.upnext:not([hidden])) #stopLabel { display: none; }
-.stopline { margin: 14px 0 0; font: 500 11px/1.4 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
 .trackbar .dot[data-state="done"] { background: var(--sodium); border-color: var(--sodium); }
 .trackbar .dot[data-state="here"] { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--sodium); border-color: #fff; box-shadow: 0 0 0 3px rgba(244,184,96,.35); }
 .trackbar .dot[data-state="missed"] { opacity: .45; }
@@ -241,7 +246,7 @@ body.cinema #map { height: 200px; }
 /* TV: the next walk is announced in the corner, then we glide into it. */
 .upnext { position: absolute; top: 24px; right: 12px; z-index: 6; width: min(300px, calc(100% - 72px)); padding: 12px 14px; border-radius: 12px; background: rgba(11,14,19,.88); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
 .frame:has(.cam:not([hidden])) .upnext { right: auto; left: 60px; }
-.upnext .lbl { margin: 0 0 6px; font: 500 10px/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--sodium); }
+.upnext .lbl { margin: 0 0 6px; font: 500 10px/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--haze); }
 .upnext b { display: block; font: 600 15px/1.25 var(--font-display); }
 .upnext small { display: block; margin-top: 2px; font-size: 12px; color: var(--haze); }
 .upnext .count { margin: 8px 0 0; font: 400 12px/1.3 var(--font-data); color: var(--fog); font-variant-numeric: tabular-nums; }
@@ -251,6 +256,60 @@ body.cinema #map { height: 200px; }
 .blackout { position: absolute; inset: 0; z-index: 7; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
 .blackout[data-on="true"] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .trackbar .fill { transition: none; } .blackout { transition: opacity .2s linear; } }
+/* Title card before every walk: like the opening of a TV programme, on the first street photo, dimmed.
+   The bottom of the picture stays clear, so Google's logo and credits remain visible. */
+.frame { container-type: inline-size; }
+.titlecard { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; overflow: auto; padding: 64px clamp(24px, 6%, 72px) 52px;
+  background: linear-gradient(to top, rgba(7,9,13,0) 0, rgba(7,9,13,.5) 40px, rgba(7,9,13,.8) 46%, rgba(7,9,13,.66) 100%);
+  opacity: 0; transition: opacity 1.4s ease; }
+.titlecard[data-on="true"] { opacity: 1; }
+.tc-inner { max-width: 760px; display: grid; gap: 16px; }
+.tc-kicker, .tc-title, .tc-about, .tc-foot { opacity: 0; transform: translateY(10px); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.titlecard[data-on="true"] :is(.tc-kicker, .tc-title, .tc-about, .tc-foot) { opacity: 1; transform: none; }
+.titlecard[data-on="true"] .tc-kicker { transition-delay: .5s; }
+.titlecard[data-on="true"] .tc-title { transition-delay: 1.2s; }
+.titlecard[data-on="true"] .tc-about { transition-delay: 2.3s; }
+.titlecard[data-on="true"] .tc-foot { transition-delay: var(--foot, 5s); }
+.tc-kicker { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: 400 13px/1.3 var(--font-data); color: rgba(232,236,240,.75); }
+.tc-kicker .tc-city { font: 500 15px/1.2 var(--font-body); color: var(--fog); }
+.tc-kicker .country { color: rgba(232,236,240,.8); border-color: rgba(232,236,240,.35); }
+.tc-title { margin: 0; font: 600 clamp(30px, 5.2cqi, 58px)/1.02 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.tc-title span { display: block; }
+.tc-title .tc-to { color: rgba(232,236,240,.82); }
+.tc-about { margin: 0; max-width: 56ch; font-size: 16px; line-height: 1.55; color: rgba(232,236,240,.88); text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+/* The stops: a line drawn from dot to dot, one stop after another. */
+.tc-stops { list-style: none; margin: 6px 0 0; padding: 0; display: flex; }
+.tc-stops li { position: relative; flex: 1 1 0; min-width: 0; padding: 22px 12px 0 0; font-size: 13px; line-height: 1.3; color: rgba(232,236,240,.75); }
+.tc-stops li:last-child { flex: 0 1 auto; max-width: 160px; padding-right: 0; }
+.tc-stops li:first-child, .tc-stops li:last-child { color: var(--fog); font-weight: 500; }
+.tc-stops li::before { content: ""; position: absolute; top: 5px; left: 6px; right: 0; height: 2px; background: rgba(232,236,240,.4); transform: scaleX(0); transform-origin: left; transition: transform .6s ease; }
+.tc-stops li:last-child::before { display: none; }
+.tc-stops li::after { content: ""; position: absolute; top: 0; left: 0; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--fog); background: rgba(7,9,13,.9); opacity: 0; transform: scale(.3); transition: opacity .4s ease, transform .4s ease; }
+.tc-stops li:first-child::after { background: var(--fog); }
+.tc-stops li span { display: block; opacity: 0; transition: opacity .6s ease; }
+.titlecard[data-on="true"] .tc-stops li::after { opacity: 1; transform: none; transition-delay: var(--d); }
+.titlecard[data-on="true"] .tc-stops li span { opacity: 1; transition-delay: calc(var(--d) + .15s); }
+.titlecard[data-on="true"] .tc-stops li::before { transform: none; transition-delay: calc(var(--d) + .2s); }
+.tc-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; margin-top: 6px; }
+.tc-meta { font: 400 13px/1.3 var(--font-data); color: rgba(232,236,240,.8); }
+.tc-timer { width: 72px; height: 2px; border-radius: 2px; background: rgba(232,236,240,.25); overflow: hidden; }
+.tc-timer i { display: block; height: 100%; width: 100%; background: var(--sodium); transform-origin: left; }
+/* While the title card is up, the progress line and the stop label wait. */
+.frame:has(.titlecard:not([hidden])) :is(.trackbar, #stopLabel, #hud) { visibility: hidden; }
+.frame:has(.titlecard:not([hidden])) .fs-icon { z-index: 7; }   /* cinema mode stays at hand */
+@container (max-width: 620px) {
+  .titlecard { padding: 56px 20px 44px; align-items: flex-end; }
+  .tc-inner { gap: 12px; }
+  .tc-about { font-size: 14px; }
+  .tc-stops { flex-wrap: wrap; gap: 4px 0; }
+  .tc-stops li, .tc-stops li:last-child { flex: 0 1 auto; max-width: none; padding: 0 0 0 0; }
+  .tc-stops li:not(:last-child) span::after { content: "→"; margin: 0 7px; color: rgba(232,236,240,.5); }
+  .tc-stops li::before, .tc-stops li::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titlecard { transition: opacity .3s linear; }
+  .titlecard *, .titlecard *::before, .titlecard *::after { transition: none !important; }
+}
 /* The first screen: two ways in, the walk first. */
 .entry { display: grid; gap: 10px; justify-items: center; margin-top: 10px; }
 .entry .walk-btn { font-size: 16px; padding: 14px 22px; }
@@ -290,6 +349,22 @@ body.cinema #map { height: 200px; }
           <div class="acts" id="unActs"><button class="go" id="unGo" type="button">Go now</button><button class="ghost" id="unStay" type="button">Stay here</button></div>
         </section>
         <p class="sr-only" id="tvLive" aria-live="polite"></p>
+        <section class="titlecard" id="titleCard" aria-labelledby="tcTitle" data-on="false" hidden>
+          <div class="tc-inner">
+            <p class="tc-kicker"><span class="tc-city" id="tcCity"></span><span class="country" id="tcCountry"></span><span id="tcTime"></span></p>
+            <h2 class="tc-title" id="tcTitle"><span id="tcFrom"></span><span class="tc-to" id="tcTo"></span></h2>
+            <p class="tc-about" id="tcAbout"></p>
+            <ol class="tc-stops" id="tcStops" aria-label="Stops on the way"></ol>
+            <div class="tc-foot" id="tcFoot">
+              <button class="walk-btn" id="tcStart" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+                <span id="tcStartLabel">Start now</span>
+              </button>
+              <span class="tc-meta" id="tcMeta"></span>
+              <span class="tc-timer" id="tcTimerBox" aria-hidden="true"><i id="tcTimer"></i></span>
+            </div>
+          </div>
+        </section>
         <div class="blackout" id="blackout" data-on="false" aria-hidden="true"></div>
         <div class="veil" id="veil">
           <strong id="veilTitle">Loading the street…</strong>
@@ -341,10 +416,10 @@ body.cinema #map { height: 200px; }
       </div>
 
 
-      <div class="elsewhere" aria-label="Other walks">
-        <div class="elsewhere-head"><span>Right now elsewhere</span></div>
+      <section class="elsewhere" aria-labelledby="recHead">
+        <div class="elsewhere-head"><h2 id="recHead">Recommended walks</h2><button class="link-btn" id="allWalks" type="button">All walks</button></div>
         <div class="cards" id="cards"></div>
-      </div>
+      </section>
 
       <div class="caption" id="caption" hidden aria-live="polite">
         <h3 id="capTitle"></h3>
@@ -358,18 +433,7 @@ body.cinema #map { height: 200px; }
         <p class="eyebrow" id="eyebrow">Somewhere</p>
         <h2 id="placeName">Wandering</h2>
         <p class="line" id="routeAbout" hidden></p>
-        <p class="stopline" id="stopLine" role="status" hidden></p>
       </div>
-
-      <dl class="now">
-        <div><svg class="now-icon" id="timeIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
-        <div><svg class="now-icon" id="skyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
-      </dl>
-
-      <details class="mapbox" id="mapbox" open>
-        <summary>Map</summary>
-        <div id="map" role="img" aria-label="Map: where you are walking"></div>
-      </details>
 
       <div class="radio" id="radio" data-playing="false">
         <div class="radio-head">
@@ -387,6 +451,17 @@ body.cinema #map { height: 200px; }
         <div class="vol"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="80"></div>
         <audio id="audio" preload="none"></audio>
       </div>
+
+      <dl class="now">
+        <div><svg class="now-icon" id="timeIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
+        <div><svg class="now-icon" id="skyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
+      </dl>
+
+      <details class="mapbox" id="mapbox">
+        <summary>Map</summary>
+        <div id="map" role="img" aria-label="Map: where you are walking"></div>
+      </details>
+
 
       <div class="debug" id="debug" aria-label="Test counters" hidden>
         <p>Test counters (for the cost check)</p>
@@ -673,7 +748,7 @@ const ROUTES = [
     { name: "Cloth Hall", wiki: "Sukiennice", lat: 50.06170, lng: 19.93730 },
     { name: "Grodzka Street", wiki: "Grodzka Street, Kraków", lat: 50.05800, lng: 19.93780 },
     { name: "Wawel", wiki: "Wawel Castle", lat: 50.05450, lng: 19.93650 } ] },
-  { id: "gliwice-oldtown", about: "From a theatre left as a ruin since 1945, past an industrialist’s villa and a Gothic church tower, through the square old-town market to the castle that never was one, ending at the cathedral.", city: "gliwice", title: "Victoria Theatre ruins → Cathedral", stops: [
+  { id: "gliwice-oldtown", isNew: true, about: "From a theatre left as a ruin since 1945, past an industrialist’s villa and a Gothic church tower, through the square old-town market to the castle that never was one, ending at the cathedral.", city: "gliwice", title: "Victoria Theatre ruins → Cathedral", stops: [
     { name: "Victoria Theatre ruins", wiki: "pl:Ruiny Teatru Miejskiego w Gliwicach", lat: 50.29683, lng: 18.67250 },
     { lat: 50.29616, lng: 18.66996 },
     { name: "Villa Caro", wiki: "pl:Willa Caro", lat: 50.29517, lng: 18.66709 },
@@ -867,7 +942,7 @@ function applyCity() {
   document.title = "Somewhere, right now. · " + WALK.city;
   $("eyebrow").textContent = WALK.city + ", " + WALK.country;
   $("placeName").textContent = ROUTE ? ROUTE.title : "Wandering from " + WALK.start.name;
-  $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · " + ROUTE.minutes + "-minute walk · " + ROUTE.stops.filter((x) => x.name).length + " stops" : "");
+  $("eyebrow").textContent = ROUTE ? ROUTE.minutes + "-minute walk · " + ROUTE.stops.filter((x) => x.name).length + " stops" : WALK.city + ", " + WALK.country;   // the city is already under the street
   $("routeAbout").hidden = !ROUTE;
   if (ROUTE) $("routeAbout").textContent = (ROUTE.story && ROUTE.story.intro) || ROUTE.about || "";
   renderStopLine();
@@ -1004,7 +1079,7 @@ function startRadio() {
   $("stationName").textContent = s.name; $("stationAbout").textContent = s.about;
   setRadioStatus(radioFails ? "Previous station didn't answer. Tuning in to " + s.name + "…" : "Tuning in…");
   radioGen++;
-  clearInterval(volAnim); audio.volume = fadeInNext ? 0 : userVol();
+  clearInterval(volAnim); audio.volume = fadeInNext ? 0 : radioTarget();
   audio.src = s.url;
   const p = audio.play();
   if (p && p.catch) p.catch((err) => { if (err && err.name === "NotAllowedError") { wantRadio = false; setPlayingUI(false); setRadioStatus("Press play to hear " + WALK.city + " right now."); } });
@@ -1016,6 +1091,9 @@ function stopRadio() { clearTimeout(stallTimer); clearInterval(volAnim); audio.p
 /* Gentle volume changes between cities (wall clock, not the slowed animation clock). */
 let volAnim = null, fadeInNext = false;
 const userVol = () => Number($("volume").value) / 100;
+const TITLE_VOL = 0.4;          // under the title card the radio plays at this share of the person's volume
+let quietRadio = false;         // true from choosing a walk until it starts
+const radioTarget = () => userVol() * (quietRadio ? TITLE_VOL : 1);
 function fadeVolume(to, ms, done) {
   clearInterval(volAnim);
   const from = audio.volume, t0 = Date.now();
@@ -1028,7 +1106,7 @@ function fadeVolume(to, ms, done) {
 }
 audio.addEventListener("playing", () => {
   playingGen = radioGen; clearTimeout(stallTimer); setPlayingUI(true); setRadioStatus("Live from " + WALK.city);
-  if (fadeInNext) { fadeInNext = false; fadeVolume(userVol(), reduceMotion ? 0 : 2500); }
+  if (fadeInNext) { fadeInNext = false; fadeVolume(radioTarget(), reduceMotion ? 0 : 2500); }
 });
 audio.addEventListener("waiting", () => { if (wantRadio) setRadioStatus("Buffering…"); });
 /* Only a real failure of the station we asked for moves to the next station of the same city.
@@ -1092,16 +1170,15 @@ function stopState(i) {
   return "";
 }
 const nextStopIndex = () => atStop !== -1 ? -1 : ROUTE.stops.findIndex((s, i) => s.name && i >= wpIndex);
-/* Panel: which stop we are at, or which one we are walking to. The story itself shows under the street. */
+/* On the street, next to the progress line: which stop we are at, or which one we are walking to.
+   Said once, only here (not in the panel, not next to the buttons). */
 function renderStopLine() {
-  const el = $("stopLine"); el.hidden = !ROUTE;
-  if (!ROUTE) return;
+  if (!ROUTE) { $("stopLabel").hidden = true; return; }
   const named = ROUTE.stops.map((s, i) => s.name ? i : -1).filter((i) => i >= 0), n = named.length;
   let txt;
   if (ended) txt = "Walk complete · " + n + " of " + n + " stops";
   else if (atStop !== -1) txt = "Stop " + (named.indexOf(atStop) + 1) + " of " + n + " · " + ROUTE.stops[atStop].name;
   else { const k = nextStopIndex(); txt = k >= 0 ? "Next: " + ROUTE.stops[k].name + " · stop " + (named.indexOf(k) + 1) + " of " + n : ""; }
-  el.textContent = txt;
   $("stopLabel").textContent = txt; $("stopLabel").hidden = !ROUTE || !txt;
 }
 function renderProgress() { hideTip(); renderBar(); renderStopLine(); renderHud(); }
@@ -1177,8 +1254,12 @@ function fastForward(i) {
   setWalkUI(true, "Heading on to " + ROUTE.stops[i].name + ".");
   if (!walking) startOrPause(); else schedule(200);
 }
+/* On a walk, "Walking to …" and "Stop 2 of 4" are already on the street, so the line by the buttons keeps
+   only what the street doesn't say (paused, skipped a stop, you took over…). */
+const SAID_ON_STREET = /^(Walking to |Stop \d+ of \d+$|Walking\.$)/;
 function setWalkUI(on, stateText) {
   walking = on;
+  if (ROUTE && stateText && SAID_ON_STREET.test(stateText)) stateText = "";
   $("walkLabel").textContent = on ? "Pause the walk" : (ended ? "Walk again" : (counters.pano ? "Resume the walk" : "Start the walk"));
   $("walkIcon").setAttribute("d", on ? "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" : "M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z");
   if (stateText !== undefined) $("walkState").textContent = stateText;
@@ -1644,6 +1725,79 @@ function tvGo() {
 }
 $("unGo").addEventListener("click", tvGo);
 $("unStay").addEventListener("click", () => { cancelCountdown(); $("walkState").textContent = "Staying here. The radio keeps playing; the next walk waits in the note below."; });
+/* ===================== Title card: every walk opens like a TV programme =====================
+   Before the first step: the city and its local time, the walk's title, the guide's opening lines, the stops drawn one
+   after another, and how long it takes. Behind it the walk's first street photo, dimmed and turning very slowly
+   (it is loaded anyway, so the card costs no extra Google views). The radio of the same city plays quietly underneath
+   and rises when the walk starts. Chosen with a click (or handed over by "Up next"), the walk starts by itself after
+   TITLE_MS; "Start now" starts it at once. Opened from a link or "Walk again", it waits for Start.
+   The countdown waits while the tab is hidden. The same text stays in the panel, so nothing is lost when it goes. */
+const TITLE_MS = 12000;
+const TITLE_SPIN_DEG = 16;      // how far the camera turns while the card is up
+let titleOn = false, titleTimer = null, titleSpin = null, titleGen = 0;
+function showTitleCard(auto) {
+  const r = ROUTE, named = r.stops.filter((s) => s.name), card = $("titleCard");
+  const [from, to] = r.title.split(/\s*→\s*/);
+  $("tcCity").textContent = WALK.city; $("tcCountry").textContent = WALK.country;
+  $("tcTime").textContent = localTime(WALK.tz) + " local time";
+  $("tcFrom").textContent = from; $("tcTo").textContent = to ? "→ " + to : "";
+  $("tcAbout").textContent = (r.story && r.story.intro) || r.about || "";
+  $("tcMeta").textContent = r.minutes + " minutes · " + named.length + " stops";
+  const ol = $("tcStops"); ol.innerHTML = "";
+  const t0 = 3.4, gap = Math.min(0.55, 3.2 / named.length);   // stops are drawn one by one, all within ~3 s
+  named.forEach((st, i) => {
+    const li = document.createElement("li"), sp = document.createElement("span");
+    sp.textContent = st.name; li.appendChild(sp); li.style.setProperty("--d", (t0 + i * gap).toFixed(2) + "s"); ol.appendChild(li);
+  });
+  card.style.setProperty("--foot", (t0 + named.length * gap + 0.3).toFixed(2) + "s");
+  $("tcStartLabel").textContent = auto ? "Start now" : "Start the walk";
+  $("tcTimerBox").hidden = !auto;
+  titleOn = true; quietRadio = true; const gen = ++titleGen;
+  if (pano) planAhead(0, pano.getPano());   // plan the whole walk while the title card is read (Google photo descriptions only, no extra views)
+  card.dataset.on = "false"; card.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (gen === titleGen) card.dataset.on = "true"; }));
+  if (!audio.paused) fadeVolume(radioTarget(), reduceMotion ? 0 : 1500);
+  setWalkUI(false, "");
+  $("tvLive").textContent = r.title + ", " + WALK.city + ". " + r.minutes + " minutes, " + named.length + " stops: " + named.map((s) => s.name).join(", ") + "." +
+    (auto ? " It starts in " + Math.round(TITLE_MS / 1000) + " seconds, or choose Start now." : " Choose Start the walk to begin.");
+  // A very slow turn of the camera behind the card (none with reduced motion).
+  cancelAnimationFrame(titleSpin);
+  if (!reduceMotion && pano) {
+    const h0 = pano.getPov().heading, s0 = Date.now(), dur = TITLE_MS + 2000;
+    const spin = () => {
+      if (gen !== titleGen || !titleOn) return;
+      const k = Math.min(1, (Date.now() - s0) / dur);
+      pano.setPov({ heading: (h0 + TITLE_SPIN_DEG * (1 - Math.cos(Math.PI * k)) / 2) % 360, pitch: 3 * Math.sin(Math.PI * k) });
+      if (k < 1) titleSpin = requestAnimationFrame(spin);
+    };
+    titleSpin = requestAnimationFrame(spin);
+  }
+  clearInterval(titleTimer); $("tcTimer").style.transform = "scaleX(1)";
+  if (!auto) return;
+  let left = TITLE_MS;
+  titleTimer = setInterval(() => {
+    if (document.hidden) return;
+    left -= 200; $("tcTimer").style.transform = "scaleX(" + Math.max(0, left / TITLE_MS).toFixed(3) + ")";
+    if (left <= 0) startFromTitle();
+  }, 200);
+}
+function closeTitleCard(now) {
+  if (!titleOn && $("titleCard").hidden) return;
+  titleOn = false; clearInterval(titleTimer); cancelAnimationFrame(titleSpin);
+  const card = $("titleCard"), gen = ++titleGen;
+  card.dataset.on = "false";
+  if (now || reduceMotion) card.hidden = true;
+  else setTimeout(() => { if (gen === titleGen) card.hidden = true; }, 1400);
+}
+function startFromTitle() {
+  if (!titleOn) return;
+  const hadFocus = $("titleCard").contains(document.activeElement);
+  closeTitleCard(); introShown = true; quietRadio = false; $("tvLive").textContent = "";
+  if (!audio.paused) fadeVolume(userVol(), reduceMotion ? 0 : 2500);   // the radio rises as we set off
+  if (hadFocus) $("walkBtn").focus();
+  startOrPause();
+}
+$("tcStart").addEventListener("click", startFromTitle);
 /* Move each stop onto the nearest street photo, so every stop can actually be walked to. */
 function snapStops(route) {
   route.stops.forEach((pt, i) => {
@@ -1699,6 +1853,7 @@ function finish() {
 let radioWasOn = false;
 function startOrPause() {
   if (!pano || entryPending) return;
+  if (titleOn) { startFromTitle(); return; }
   if (walking) {                                   // pause = walk and radio stop together
     clearTimeout(tick); setWalkUI(false, "Paused.");
     radioWasOn = wantRadio;
@@ -1761,6 +1916,7 @@ $("camClose").addEventListener("click", () => showCam(-1));
    (the click itself lets the browser play sound, so no second click is needed). */
 function goToCity(id, route, opts = {}) {
   clearTimeout(tick); cancelAnimationFrame(turnAnim); walking = false;
+  closeTitleCard(true); quietRadio = !!route;
   cancelCountdown(); atStop = 0; legBest = 0; missed.clear(); wanderSince = 0; streetName = "";
   showCam(-1);
   WALK = pickCity(route ? route.city : (id || null));
@@ -1778,7 +1934,7 @@ function goToCity(id, route, opts = {}) {
   // A click turns the radio on. The TV hand-over keeps the radio as it was (on or off) and fades the new station in.
   const radioOn = opts.auto ? wantRadio : true;
   stopRadio(); radioIdx = 0; radioFails = 0; wantRadio = radioOn;
-  if (radioOn) { fadeInNext = !!opts.auto; startRadio(); } else { setPlayingUI(false); }
+  if (radioOn) { fadeInNext = !!opts.auto || !!ROUTE; startRadio(); } else { setPlayingUI(false); }   // a walk: the radio comes in softly under its title card
   renderProgress(); mapStops();
   if (entryPending) { entryPending = false; entryStarted = true; showVeil("Going to " + WALK.city + "…", ""); }
   if (pano && sv) { setWalkUI(false, "Going to " + WALK.city + "…"); placeAtStart(true); }
@@ -1803,33 +1959,32 @@ async function cityThumb(c) {
   return thumbs[c.id];
 }
 const localTime = (tz) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date());
-function makeCard(label, title, sub, tz, thumbOf, onClick) {
-  const b = document.createElement("button");
-  b.type = "button"; b.className = "card"; b.dataset.tz = tz;
-  b.setAttribute("aria-label", label);
-  b.innerHTML = '<span class="noimg"></span><span class="t"><b></b><small></small><span class="clock"></span></span>';
-  b.querySelector("b").textContent = title;
-  b.querySelector("small").textContent = sub;
-  b.querySelector(".clock").textContent = localTime(tz);
-  b.addEventListener("click", onClick);
-  thumbOf.then((src) => { if (!src) return; const img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = src; b.querySelector(".noimg").replaceWith(img); });
+/* Recommended walks: our own pick, not a popularity chart (we don't count visits). New walks first, then walks this
+   browser hasn't seen yet, never the walk you are on. Shown while wandering too, because walks come first. */
+function recommendedWalks(n) {
+  const seen = seenList("srn-seen-walks"), rank = (r) => (r.isNew ? 0 : 2) + (seen.includes(r.id) ? 1 : 0);
+  return ROUTES.filter((r) => !ROUTE || r.id !== ROUTE.id).sort(() => Math.random() - 0.5).sort((x, y) => rank(x) - rank(y)).slice(0, n);
+}
+function makeCard(r) {
+  const c = r.cityObj(), b = document.createElement("button");
+  b.type = "button"; b.className = "card";
+  b.setAttribute("aria-label", r.title + ", " + c.city + ", " + c.country + ". " + r.minutes + "-minute walk" + (r.isNew ? ". New" : ""));
+  b.innerHTML = '<span class="card-img"></span><span class="t"><b></b><span class="card-meta"><span class="card-city"></span><span class="country"></span><span class="card-min"></span></span></span>';
+  if (r.isNew) { const n = document.createElement("span"); n.className = "badge"; n.textContent = "New"; b.querySelector(".card-img").appendChild(n); }
+  b.querySelector("b").textContent = r.title;
+  b.querySelector(".card-city").textContent = c.city; b.querySelector(".country").textContent = c.country;
+  b.querySelector(".card-min").textContent = r.minutes + " min";
+  b.addEventListener("click", () => goToCity(null, r));
+  cityThumb({ id: "stop:" + r.stops[0].wiki, city: r.stops[0].wiki }).then((src) => {
+    if (!src) return; const img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = src; b.querySelector(".card-img").prepend(img);
+  });
   return b;
 }
-/* Two walks from A to B, then cities to wander in. */
 function renderCards() {
   $("cards").innerHTML = "";
-  const routes = ROUTES.filter((r) => !ROUTE || r.id !== ROUTE.id).sort(() => Math.random() - 0.5).slice(0, 3);
-  for (const r of routes) {
-    const c = r.cityObj();
-    $("cards").appendChild(makeCard("Walk " + r.title + " in " + c.city, r.title, c.city + " · 10-minute walk", c.tz,
-      cityThumb({ id: "stop:" + r.stops[0].wiki, city: r.stops[0].wiki }), () => goToCity(null, r)));
-  }
-  const others = CITIES.filter((c) => c.id !== WALK.id).sort(() => Math.random() - 0.5).slice(0, 3);
-  for (const c of others) {
-    $("cards").appendChild(makeCard("Wander in " + c.city + ", " + c.country, c.city, c.country + " · " + c.radio[0].name, c.tz, cityThumb(c), () => goToCity(c.id)));
-  }
+  recommendedWalks(4).forEach((r) => $("cards").appendChild(makeCard(r)));
 }
-setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
+$("allWalks").addEventListener("click", (e) => { e.stopPropagation(); openPicker("walk"); $("pickerPop").scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" }); });
 /* Pickers: walks or cities, both by continent, each with its local time. Keyboard: arrows, Home/End, Enter, Esc. */
 const CONTINENT = (tz) => /^Europe|Atlantic\/Reykjavik|Asia\/Tbilisi/.test(tz) ? "Europe" : /^Asia/.test(tz) ? "Asia" : /^America/.test(tz) ? "Americas" : /^Africa/.test(tz) ? "Africa" : "Oceania";
 let pickIdx = -1, pickMode = "walk";
@@ -1963,7 +2118,8 @@ function dailyCount(add) {
   return m >= MONTHLY_WALK_CAP ? Math.max(n, DAILY_WALK_CAP) : n;
 }
 /* Google describes a photo as "street, city, region": keep only the street (the city is already shown). */
-function streetOnly(d) { const first = String(d).split(",")[0].trim(); return first && first !== WALK.city && !/^(Województwo|Province|State)\b/i.test(first) ? first : ""; }
+const plain = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function streetOnly(d) { const first = String(d).split(",")[0].trim(); return first && plain(first) !== plain(WALK.city) && !/^(Województwo|Province|State)\b/i.test(first) ? first : ""; }
 function onPanoChanged(p) {
   bump("pano");
   const id = p.getPano(), req = ++dateReq;
@@ -1988,7 +2144,7 @@ function placeAtStart(autostart) {
   dailyCount(1);
   bump("lookup");
   sv.getPanorama({ location: { lat: WALK.start.lat, lng: WALK.start.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
-    if (status !== "OK") { $("blackout").dataset.on = "false"; showVeil("No street photos here.", "Google has no outdoor panorama at this starting point. Take me somewhere else. The radio still works."); return; }
+    if (status !== "OK") { quietRadio = false; fadeVolume(userVol(), 0); $("blackout").dataset.on = "false"; showVeil("No street photos here.", "Google has no outdoor panorama at this starting point. Take me somewhere else. The radio still works."); return; }
     pano.setPano(data.location.pano);
     pano.setPov({ heading: WALK.start.heading, pitch: 0 });
     pano.setVisible(true);
@@ -1998,7 +2154,8 @@ function placeAtStart(autostart) {
     else { addSeen("srn-seen-starts", WALK.id + ":" + WALK.start.name); wanderSince = Date.now(); renderHud(); }
     $("walkBtn").disabled = false;
     setWalkUI(false, "");
-    if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, ROUTE ? "Walking." : "Wandering."); step(); } }, 1500);
+    if (ROUTE && !introShown) showTitleCard(!!autostart);   // a walk opens with its title card
+    else if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, ROUTE ? "Walking." : "Wandering."); step(); } }, 1500);
   });
 }
 
