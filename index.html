@@ -1301,23 +1301,23 @@ function showIntro() {
 }
 function routeStep() {
   if (wpIndex === 0 && !introShown) {               // the start card: where we go, how long, how many stops
-    introShown = true; showIntro(); setWalkUI(true, ""); schedule(INTRO_MS); return;
+    introShown = true; showIntro(); setWalkUI(true, ""); planAhead(0, pano.getPano()); schedule(INTRO_MS); return;   // plan the whole walk while the start card is read
   }
   const here = posOf();
   const target = ROUTE.stops[wpIndex];
   if (!target) { finishRoute(); return; }
   const d = distanceM(here, target);
   const cur = pano.getPano();
-  const planned = plan && plan.route === ROUTE.id && plan.for === wpIndex ? plan : null;
-  const k = planned ? planned.path.indexOf(cur) : -1;
+  const planned = plans[wpIndex] && plans[wpIndex].route === ROUTE.id ? plans[wpIndex] : null;
+  const k = planned ? wayIndex(planned, cur, here) : -1;
   const planEnd = planned && k === planned.path.length - 1;
-  // Arrived; or just walked past it; or the streets don't get closer than this (a big square): stop where it's best seen.
-  if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
-    wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0;
+  // Arrived; or reached the end of the planned way, where the stop is in view (a big square: as close as the streets go).
+  if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && planWaitOver() && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
+    wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0; planWait = 0;
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
     atStop = target.name && !passing ? wpIndex - 1 : -1;   // standing here now; the line moves on only when we walk on
     renderProgress(); mapStops();
-    if (wpIndex < ROUTE.stops.length) planLeg(wpIndex);   // plan the next stretch while we stand and look
+    if (wpIndex < ROUTE.stops.length) planAhead(wpIndex, cur);   // the next stretches are (mostly) planned already; check, while we stand and look
     if (ffTo >= 0 && ffTo < wpIndex) ffTo = -1;
     if (target.name && passing) { schedule(FF_STEP_MS); return; }
     if (target.name) {
@@ -1328,47 +1328,65 @@ function routeStep() {
     else schedule(400);
     return;
   }
+  if (planEnd) { skipStop(); planAhead(wpIndex, cur); schedule(300); return; }   // even with bridges the photos don't get near: on to the next stop
   $("caption").hidden = true;
   if (atStop !== -1) { atStop = -1; renderProgress(); }   // we walk on: now the next stop is the one ahead
   if (wpIndex > 0) { legBest = Math.max(legBest, distanceM(ROUTE.stops[wpIndex - 1], target) - d); renderBar(); }
   maybeTeaseNext();
   const want = bearing(here, target);
   if (d < wpBest - 1) { wpBest = d; wpStall = 0; } else wpStall++;
-  if (hopWait > 0) hopWait--;
   const links = pano.getLinks() || [];
   let link = null, look = null;
-  if (planned && k >= 0 && !planEnd) {                // follow the planned way: no guessing, no circling
-    link = links.find((l) => l && l.pano === planned.path[k + 1]) || null;
-    const ahead = planned.ll.get(planned.path[Math.min(k + 4, planned.path.length - 1)]);
-    if (ahead) look = bearing(here, ahead);           // look a few steps ahead, so small zigzags don't swing the view
+  if (planned && k >= 0) {                            // follow the planned way: no guessing, no circling
+    planWait = 0;
+    let j = k + 1;                                    // a second photo of the very same spot: skip it, it's not a step
+    while (j < planned.path.length - 1 && distanceM(here, planned.ll.get(planned.path[j])) < SAME_SPOT_M) j++;
+    const id = planned.path[j], at = planned.ll.get(id);
+    link = links.find((l) => l && l.pano === id) || { pano: id, heading: bearing(here, at), direct: true };   // not one of the arrows here (or a bridge over a gap in the photos): go straight to it
+    const ahead = planned.ll.get(planned.path[Math.min(j + 3, planned.path.length - 1)]);
+    if (ahead && distanceM(here, ahead) > 8) look = bearing(here, ahead);   // look a few steps ahead, so small zigzags don't swing the view
+  } else if (!planWaitOver()) {                       // no way planned from here yet: stand still a moment instead of guessing
+    if (!planBusy(wpIndex) || (planned && k < 0 && planWait === 0)) planAhead(wpIndex, cur);
+    planWait++;
+    if (planWait === 3) setWalkUI(true, "Finding the way to " + (ROUTE.stops.slice(wpIndex).find((s) => s.name) || {}).name + ".");
+    schedule(700); return;
   }
-  if (!link) {
-    if (planned && k < 0) { plan = null; planLeg(wpIndex); }   // we left the planned way: plan again, walk by sight meanwhile
-    else if (planned && planEnd) {                    // the plan ran out far from the stop: an island of photos
-      if (++hops > 5) { skipStop(); planLeg(wpIndex); schedule(300); return; }
-      plan = null; hopToward(here, want, target, d, true); return;
-    }
-    else if (!planned && !planning) planLeg(wpIndex);
-    if (wpStall >= 6 && d >= 140 && !hopWait) {      // going round in a square or a park: a short hop towards the stop
-      if (++hops > 4) { skipStop(); schedule(300); return; }   // no way there: on to the next stop
+  if (!link) {                                        // planning failed: walk by sight (rare)
+    if (wpStall >= 6 && d >= 140 && !hopWait) {
+      if (++hops > 4) { skipStop(); planWait = 0; schedule(300); return; }
       hopToward(here, want, target, d); return;
     }
-    if (wpStall > 12) { skipStop(); schedule(300); return; }   // streets don't lead there: on to the next stop
-    link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);   // dead end: turn back
+    if (hopWait > 0) hopWait--;
+    if (wpStall > 12) { skipStop(); planWait = 0; schedule(300); return; }
+    link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);
   }
   if (!link) { jump(here, want); return; }
   stepCount++;
   const heading = look !== null && angleDiff(look, link.heading) < 70 ? look : link.heading;
-  turnTo(heading, () => setTimeout(() => moveTo(link), 150), 900);
+  turnTo(heading, () => setTimeout(() => (link.direct ? stepDirect(link) : moveTo(link)), 150), 900);
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
   if (!/^The streets don't/.test($("walkState").textContent) || stepCount % 4 === 0) setWalkUI(true, next ? "Walking to " + next.name : "");
   schedule(ffTo >= wpIndex ? FF_STEP_MS : ROUTE.stepMs);
 }
-/* Plan the stretch to the next stop over Google's own street photos (a search through the links between
-   photos, aiming at the stop). Runs while we stand at a stop, so walking needs no guessing. Only photo
-   descriptions are fetched, nothing is shown, so it does not load extra Street View views. */
-let plan = null, planning = false;
-const planCache = new Map();
+/* A step to a photo that has no arrow here (Google's arrows and its photo links don't always match,
+   or the plan bridges a gap in the photos): switch to it directly. */
+function stepDirect(link) { cameFrom = pano.getPano(); bump("jump"); pano.setPano(link.pano); }
+
+/* ===================== Planning the way: the whole walk, before we need it =====================
+   Each stretch (stop to stop) is a search through Google's own links between street photos, aiming at the stop.
+   As soon as one stretch is planned, the next one is planned from where it ends, so by the time we walk on
+   from a stop the way is already known. Only photo descriptions are fetched; nothing is shown, so no extra
+   Street View views are loaded. Rules, so the walk looks like a person walking:
+   - every step costs a little, so the way never hops between two photos of the same spot;
+   - a stretch ends where the stop comes into view (SEE_M), so we never walk into a side street to touch
+     the stop's exact point and come back the same way;
+   - where the photos break off (a big square, a park), the plan bridges to the nearest photo further on
+     instead of turning back. */
+const STEP_COST_M = 8, TURN_BACK_M = 30, SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 14;
+let plans = {}, planWait = 0, chainTok = null;
+const inflight = new Map(), planCache = new Map();
+const planWaitOver = () => planWait >= PLAN_WAIT_STEPS;
+const planBusy = (i) => [...inflight.keys()].some((key) => key.startsWith(i + ":"));
 function panoInfo(id) {
   if (planCache.has(id)) return planCache.get(id);
   const pr = new Promise((res) => sv.getPanorama({ pano: id }, (d, st) => {
@@ -1376,44 +1394,108 @@ function panoInfo(id) {
   }));
   planCache.set(id, pr); return pr;
 }
-async function planLeg(i) {
-  if (!ROUTE || !sv || !pano || !ROUTE.stops[i]) return;
-  const routeId = ROUTE.id, target = ROUTE.stops[i], start = pano.getPano(), token = {};
-  planning = token;
-  try {
-    const s0 = await panoInfo(start); if (!s0) return;
-    const ll = new Map([[start, s0.ll]]), from = new Map([[start, null]]), g = new Map([[start, 0]]);
-    const open = [{ id: start, f: distanceM(s0.ll, target) }];
-    let best = start, bestH = distanceM(s0.ll, target), n = 0;
-    while (open.length && n < PLAN_MAX) {
+/* Where on the planned way we are: by photo, or, if Google gave us another photo of the same place, by position. */
+function wayIndex(p, cur, here) {
+  const k = p.path.indexOf(cur);
+  if (k >= 0) return k;
+  let best = -1, bestD = ON_WAY_M;
+  p.path.forEach((id, j) => { const dd = distanceM(here, p.ll.get(id)); if (dd <= bestD + 1) { if (dd < bestD) bestD = dd; best = j; } });
+  return best >= 0 && distanceM(here, p.ll.get(p.path[best])) <= ON_WAY_M ? best : -1;
+}
+/* No photo links onward: the nearest Google street photo up to ~60 m further towards the stop. */
+function bridgeFrom(from, target) {
+  bump("lookup");
+  const m = Math.max(20, Math.min(60, distanceM(from, target) - 10));
+  return new Promise((res) => sv.getPanorama({ location: pointAt(from, bearing(from, target), m), radius: 40, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (d, st) => {
+    res(st === "OK" && d && d.location ? { id: d.location.pano, ll: { lat: d.location.latLng.lat(), lng: d.location.latLng.lng() } } : null);
+  }));
+}
+async function planLeg(i, startId) {
+  if (!ROUTE || !sv || !ROUTE.stops[i] || !startId) return null;
+  const routeId = ROUTE.id, target = ROUTE.stops[i], key = i + ":" + startId;
+  const s0 = await panoInfo(startId); if (!s0) return null;
+  const old = plans[i];   // already planned from here (or from another photo of the same spot)
+  if (old && old.route === routeId && (old.start === startId || distanceM(old.ll.get(old.path[0]), s0.ll) < SAME_SPOT_M)) return old;
+  if (inflight.has(key)) return inflight.get(key);
+  const pr = (async () => {
+    const ll = new Map([[startId, s0.ll]]), from = new Map([[startId, null]]), g = new Map([[startId, 0]]), closed = new Set();
+    const open = [{ id: startId, f: distanceM(s0.ll, target) }];
+    let best = startId, bestH = distanceM(s0.ll, target), n = 0, bridges = 0;
+    while (n < PLAN_MAX) {
+      if (!open.length) {                             // an island of photos: bridge the gap towards the stop
+        if (bestH <= SEE_M || bridges >= BRIDGES) break;
+        bridges++;
+        const b = await bridgeFrom(ll.get(best), target);
+        if (!b || closed.has(b.id) || distanceM(b.ll, target) > bestH - 10) break;
+        ll.set(b.id, b.ll); from.set(b.id, best); g.set(b.id, g.get(best) + distanceM(ll.get(best), b.ll) + 40);
+        open.push({ id: b.id, f: 0 });
+        continue;
+      }
       open.sort((a, b) => a.f - b.f);
-      const curId = open.shift().id, info = await panoInfo(curId); n++;
+      const curId = open.shift().id;
+      if (closed.has(curId)) continue;
+      closed.add(curId);
+      const info = await panoInfo(curId); n++;
       if (!info) continue;
       const h = distanceM(info.ll, target);
       if (h < bestH) { bestH = h; best = curId; }
       if (h <= 18) break;
       const nb = await Promise.all(info.links.map(panoInfo));
       info.links.forEach((id, j) => {
-        const m = nb[j]; if (!m) return;
-        ll.set(id, m.ll);
-        const gg = g.get(curId) + distanceM(info.ll, m.ll);
+        const m = nb[j]; if (!m || closed.has(id)) return;
+        if (!ll.has(id)) ll.set(id, m.ll);
+        const prev = from.get(curId), back = prev && ll.has(prev) && distanceM(info.ll, m.ll) > SAME_SPOT_M &&
+          angleDiff(bearing(ll.get(prev), info.ll), bearing(info.ll, m.ll)) > 120;   // a step back the way we came: a zigzag, avoid it
+        const gg = g.get(curId) + distanceM(info.ll, m.ll) + STEP_COST_M + (back ? TURN_BACK_M : 0);
         if (gg < (g.has(id) ? g.get(id) : Infinity)) { g.set(id, gg); from.set(id, curId); open.push({ id, f: gg + 1.6 * distanceM(m.ll, target) }); }
       });
-      if (!ROUTE || ROUTE.id !== routeId || planning !== token) return;
+      if (!ROUTE || ROUTE.id !== routeId) return null;
     }
-    const path = []; for (let p = best; p; p = from.get(p)) path.unshift(p);
-    if (ROUTE && ROUTE.id === routeId && wpIndex === i) plan = { route: routeId, for: i, path, ll };
-  } catch (e) { /* no plan: we walk by sight */ }
-  finally { if (planning === token) planning = false; }
+    let path = []; for (let p = best; p; p = from.get(p)) path.unshift(p);
+    const see = path.findIndex((id) => distanceM(ll.get(id), target) <= SEE_M);
+    if (see >= 0) path = path.slice(0, see + 1);      // stop where the stop is in view: no detour to its exact point
+    return { route: routeId, for: i, start: startId, path, ll };
+  })().catch(() => null);
+  inflight.set(key, pr);
+  const res = await pr;
+  inflight.delete(key);
+  if (res && ROUTE && ROUTE.id === res.route) plans[i] = res;
+  return res;
 }
-function hopToward(here, want, target, d, replan) {
+/* Plan stretch i from photo startId, then every following stretch from where the previous one ends. */
+async function planAhead(i, startId) {
+  const tok = chainTok = {};
+  let before = null;
+  for (let j = i; ROUTE && j < ROUTE.stops.length && chainTok === tok; j++) {
+    const p = await planLeg(j, startId);
+    if (!p || !p.path.length) return;
+    if (before) trimSpur(before, p);
+    before = p; startId = p.path[p.path.length - 1];
+  }
+}
+/* If the next stretch starts by walking back the last steps of this one (the stop is a few steps up a side
+   street or across a square), stop at the corner instead: the stop is in view from there, and there's no
+   walking in and coming straight back out. */
+function trimSpur(a, b) {
+  const same = (x, y) => x === y || distanceM(a.ll.get(x) || b.ll.get(x), b.ll.get(y) || a.ll.get(y)) < SAME_SPOT_M;
+  const n = a.path.length;
+  let r = 0;
+  while (r + 1 < n && r + 1 < b.path.length && same(a.path[n - 2 - r], b.path[r + 1])) r++;
+  if (!r) return;
+  const corner = a.path[n - 1 - r];
+  if (distanceM(a.ll.get(corner), ROUTE.stops[a.for]) > SPUR_M) return;   // too far to see the stop from the corner: walk in
+  if (wpIndex === a.for && pano && wayIndex(a, pano.getPano(), posOf()) > n - 1 - r) return;   // already walking up the side street
+  a.path = a.path.slice(0, n - r);
+  b.path = b.path.slice(r); b.start = b.path[0];
+  b.path.forEach((id) => { if (!b.ll.has(id) && a.ll.has(id)) b.ll.set(id, a.ll.get(id)); });
+}
+function hopToward(here, want, target, d) {
   bump("lookup");
   sv.getPanorama({ location: pointAt(here, want, 50), radius: 50, sources: [google.maps.StreetViewSource.GOOGLE] }, (data, status) => {
     if (!walking) return;
     const ok = status === "OK" && data && data.location && data.location.pano !== pano.getPano() &&
       distanceM({ lat: data.location.latLng.lat(), lng: data.location.latLng.lng() }, target) < d - 10;
-    if (ok) { bump("jump"); cameFrom = null; wpStall = 0; pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 }); setTimeout(() => planLeg(wpIndex), 400); schedule(ROUTE.stepMs); }
-    else if (replan) { planLeg(wpIndex); hopWait = 4; schedule(ROUTE.stepMs); }   // no photo nearer: walk by sight for a while
+    if (ok) { bump("jump"); cameFrom = null; wpStall = 0; pano.setPano(data.location.pano); pano.setPov({ heading: want, pitch: 0 }); schedule(ROUTE.stepMs); }
     else { hopWait = 4; schedule(300); }
   });
 }
@@ -1527,7 +1609,7 @@ function startOrPause() {
     return;
   }
   if (radioWasOn && !wantRadio) { wantRadio = true; radioFails = 0; startRadio(); }   // resume = both come back
-  if (ended) { cancelCountdown(); atStop = 0; legBest = 0; missed.clear(); ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; ffTo = -1; introShown = false; plan = null; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
+  if (ended) { cancelCountdown(); atStop = 0; legBest = 0; missed.clear(); ended = false; counters.pano = 0; $("cPano").textContent = "0"; visited.clear(); cameFrom = null; walkDir = WALK.start.heading; wpIndex = 0; ffTo = -1; introShown = false; planWait = 0; wpBest = Infinity; renderProgress(); mapStops(); placeAtStart(); return; }
   if (!wantRadio && !radioWasOn && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); }   // first start: radio comes on too
   setWalkUI(true, ROUTE ? "Walking." : "Wandering.");
   step();
@@ -1585,7 +1667,7 @@ function goToCity(id, route, opts = {}) {
   cancelCountdown(); atStop = 0; legBest = 0; missed.clear(); wanderSince = 0; streetName = "";
   showCam(-1);
   WALK = pickCity(route ? route.city : (id || null));
-  ROUTE = route || null; wpIndex = 0; ffTo = -1; hopWait = 0; introShown = false; plan = null; planning = false; planCache.clear(); clearTimeout(noteTimer); wpBest = Infinity; wpStall = 0;
+  ROUTE = route || null; wpIndex = 0; ffTo = -1; hopWait = 0; introShown = false; plans = {}; planWait = 0; chainTok = null; inflight.clear(); planCache.clear(); clearTimeout(noteTimer); wpBest = Infinity; wpStall = 0;
   if (ROUTE) {
     const a = ROUTE.stops[0], b = ROUTE.stops[1];
     WALK.start = { name: a.name, lat: a.lat, lng: a.lng, heading: bearing(a, b) };
