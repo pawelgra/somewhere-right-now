@@ -162,7 +162,8 @@ body.cinema #map { height: 200px; }
 .stop-tip { position: absolute; z-index: 30; width: min(280px, 100%); padding: 10px 12px; border-radius: 10px; background: #1b222c; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: none; }
 .stop-tip b { display: block; font: 600 14px/1.25 var(--font-body); color: var(--fog); margin-bottom: 4px; }
 .stop-tip span { display: block; font-size: 13px; line-height: 1.4; color: var(--haze); }
-.stop-tip span:empty { display: none; }
+.stop-tip span:empty, .stop-tip small:empty { display: none; }
+.photo-date.away { visibility: hidden; }   /* make room for a stop's tooltip */
 .stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
@@ -221,7 +222,7 @@ body.cinema #map { height: 200px; }
 .trackbar { position: absolute; top: 0; left: 0; right: 0; height: 18px; z-index: 4; pointer-events: none; background: linear-gradient(rgba(10,13,18,.6), rgba(10,13,18,0)); }
 .trackbar .rail { position: absolute; left: 16px; right: 16px; top: 8px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); }
 .trackbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--sodium); transition: width 1.4s linear; }
-.trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); cursor: pointer; pointer-events: auto; }
+.trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); cursor: default; pointer-events: auto; }
 .trackbar .dot::before { content: ""; position: absolute; inset: -9px; }  /* 26px hit area for fingers */
 .trackbar .dot:hover, .trackbar .dot:focus-visible { border-color: var(--sodium); outline-offset: 4px; }
 .trackbar .dot[data-state="next"] { border-color: var(--sodium); }
@@ -1078,11 +1079,7 @@ function renderBar() {
     st.forEach((s, i) => {
       if (!s.name) return;
       const d = document.createElement("button"); d.type = "button"; d.className = "dot"; d.dataset.i = i;
-      d.addEventListener("pointerdown", (e) => { d.dataset.touch = e.pointerType === "touch" ? "1" : ""; });
-      d.addEventListener("click", () => {
-        if (d.dataset.touch === "1" && $("stopTip").dataset.for !== String(i)) { showTip(d, i); return; }   // touch: first tap shows the info, second goes
-        if (i >= wpIndex && i !== atStop) fastForward(i); else showTip(d, i);
-      });
+      d.addEventListener("click", () => showTip(d, i));   // the line only informs: a tap shows what the stop is, nothing jumps
       d.addEventListener("mouseenter", () => showTip(d, i)); d.addEventListener("mouseleave", hideTip);
       d.addEventListener("focus", () => showTip(d, i)); d.addEventListener("blur", hideTip);
       rail.appendChild(d);
@@ -1126,13 +1123,13 @@ function showTip(dot, i) {
   const about = (t && t.text) || (story ? story.split(/(?<=[.!?])\s/)[0] : "");
   tip.children[1].textContent = about.length > 160 ? about.slice(0, 160).replace(/\s+\S*$/, "") + "…" : about;
   const stt = stopState(i);
-  tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : "Click to walk on here";
-  tip.dataset.for = String(i); tip.hidden = false;
+  tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : stt === "next" ? "Walking there now" : "";
+  tip.dataset.for = String(i); tip.hidden = false; $("date").classList.add("away");
   const box = $("stopTip").parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
   const w = tip.offsetWidth, x = Math.max(8, Math.min(box.width - w - 8, r.left - box.left + r.width / 2 - w / 2));
   tip.style.left = x + "px"; tip.style.top = (r.bottom - box.top + 6) + "px";
 }
-function hideTip() { const t = $("stopTip"); if (t) { t.hidden = true; t.dataset.for = ""; } }
+function hideTip() { const t = $("stopTip"); if (t) { t.hidden = true; t.dataset.for = ""; } $("date").classList.remove("away"); }
 /* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. */
 function fastForward(i) {
   if (!ROUTE || i < wpIndex || i === atStop) return;
