@@ -1055,6 +1055,7 @@ function renderBar() {
 function skipStop() {
   const s = ROUTE.stops[wpIndex];
   missed.add(wpIndex); hops = 0; wpBest = Infinity; wpStall = 0; wpIndex++; legBest = 0;
+  planWait = 0; replans = 0; offSteps = 0; if (pano && wpIndex < ROUTE.stops.length) planAhead(wpIndex, pano.getPano());   // plan on from here
   if (s && s.name) $("walkState").textContent = "The streets don't lead to " + s.name + ". On to the next stop.";
   renderProgress(); mapStops();
 }
@@ -1313,7 +1314,7 @@ function routeStep() {
   const planEnd = planned && k === planned.path.length - 1;
   // Arrived; or reached the end of the planned way, where the stop is in view (a big square: as close as the streets go).
   if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && planWaitOver() && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
-    wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0; planWait = 0;
+    wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0; planWait = 0; replans = 0; offSteps = 0;
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
     atStop = target.name && !passing ? wpIndex - 1 : -1;   // standing here now; the line moves on only when we walk on
     renderProgress(); mapStops();
@@ -1328,7 +1329,7 @@ function routeStep() {
     else schedule(400);
     return;
   }
-  if (planEnd) { skipStop(); planAhead(wpIndex, cur); schedule(300); return; }   // even with bridges the photos don't get near: on to the next stop
+  if (planEnd) { skipStop(); schedule(300); return; }   // even with bridges the photos don't get near: on to the next stop
   $("caption").hidden = true;
   if (atStop !== -1) { atStop = -1; renderProgress(); }   // we walk on: now the next stop is the one ahead
   if (wpIndex > 0) { legBest = Math.max(legBest, distanceM(ROUTE.stops[wpIndex - 1], target) - d); renderBar(); }
@@ -1345,7 +1346,9 @@ function routeStep() {
     link = links.find((l) => l && l.pano === id) || { pano: id, heading: bearing(here, at), direct: true };   // not one of the arrows here (or a bridge over a gap in the photos): go straight to it
     const ahead = planned.ll.get(planned.path[Math.min(j + 3, planned.path.length - 1)]);
     if (ahead && distanceM(here, ahead) > 8) look = bearing(here, ahead);   // look a few steps ahead, so small zigzags don't swing the view
-  } else if (!planWaitOver()) {                       // no way planned from here yet: stand still a moment instead of guessing
+  } else if (planWaitOver()) {                       // walking by sight: now and then try to plan again from here
+    if (!planBusy(wpIndex) && replans < 3 && ++offSteps % 6 === 0) { replans++; planAhead(wpIndex, cur); }
+  } else {                       // no way planned from here yet: stand still a moment instead of guessing
     if (!planBusy(wpIndex) || (planned && k < 0 && planWait === 0)) planAhead(wpIndex, cur);
     planWait++;
     if (planWait === 3) setWalkUI(true, "Finding the way to " + (ROUTE.stops.slice(wpIndex).find((s) => s.name) || {}).name + ".");
@@ -1353,11 +1356,11 @@ function routeStep() {
   }
   if (!link) {                                        // planning failed: walk by sight (rare)
     if (wpStall >= 6 && d >= 140 && !hopWait) {
-      if (++hops > 4) { skipStop(); planWait = 0; schedule(300); return; }
+      if (++hops > 4) { skipStop(); schedule(300); return; }
       hopToward(here, want, target, d); return;
     }
     if (hopWait > 0) hopWait--;
-    if (wpStall > 12) { skipStop(); planWait = 0; schedule(300); return; }
+    if (wpStall > 12) { skipStop(); schedule(300); return; }
     link = chooseLink(links, want, cameFrom) || chooseLink(links, want, cameFrom, 150) || chooseLink(links, want, null, 180);
   }
   if (!link) { jump(here, want); return; }
@@ -1382,8 +1385,8 @@ function stepDirect(link) { cameFrom = pano.getPano(); bump("jump"); pano.setPan
      the stop's exact point and come back the same way;
    - where the photos break off (a big square, a park), the plan bridges to the nearest photo further on
      instead of turning back. */
-const STEP_COST_M = 8, TURN_BACK_M = 30, SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 14;
-let plans = {}, planWait = 0, chainTok = null;
+const STEP_COST_M = 8, TURN_BACK_M = 30, SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 20;
+let plans = {}, planWait = 0, chainTok = null, replans = 0, offSteps = 0;
 const inflight = new Map(), planCache = new Map();
 const planWaitOver = () => planWait >= PLAN_WAIT_STEPS;
 const planBusy = (i) => [...inflight.keys()].some((key) => key.startsWith(i + ":"));
@@ -1440,6 +1443,8 @@ async function planLeg(i, startId) {
       const h = distanceM(info.ll, target);
       if (h < bestH) { bestH = h; best = curId; }
       if (h <= 18) break;
+      open.sort((a, b) => a.f - b.f);                 // meanwhile fetch ahead for the next best two, so planning doesn't crawl
+      open.slice(0, 2).forEach((o) => planCache.has(o.id) && planCache.get(o.id).then((x) => x && x.links.forEach(panoInfo)));
       const nb = await Promise.all(info.links.map(panoInfo));
       info.links.forEach((id, j) => {
         const m = nb[j]; if (!m || closed.has(id)) return;
