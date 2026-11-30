@@ -123,7 +123,10 @@ body.cinema .panel { align-self: center; }
 .where h2 { font: 600 clamp(22px, 2.4vw, 30px)/1.08 var(--font-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
 .where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
 .now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
-.now div { background: var(--night); padding: 14px 16px; min-width: 0; }
+.now div { position: relative; background: var(--night); padding: 14px 16px; min-width: 0; }
+/* A small line icon in the corner of each box: day or night, and the sky right now. Decorative; the text says the same. */
+.now-icon { position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; color: var(--sodium); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.now-icon:empty { display: none; }
 .now dt { font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 8px; }
 .now dd { margin: 0; font: 400 26px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .now dd small { display: block; margin-top: 6px; font: 400 13px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
@@ -359,8 +362,8 @@ body.cinema #map { height: 200px; }
       </div>
 
       <dl class="now">
-        <div><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
-        <div><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
+        <div><svg class="now-icon" id="timeIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Local time</dt><dd><span id="localTime">--:--</span><small id="localDay"></small></dd></div>
+        <div><svg class="now-icon" id="skyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"></svg><dt>Weather now</dt><dd><span id="temp">—</span><small id="sky">Checking the sky</small></dd></div>
       </dl>
 
       <details class="mapbox" id="mapbox" open>
@@ -931,7 +934,40 @@ function renderTime() {
 }
 renderTime(); setInterval(renderTime, 10000);
 const WMO = { 0:"Clear sky",1:"Mostly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",80:"Rain showers",81:"Rain showers",82:"Violent showers",95:"Thunderstorm" };
+/* Line icons (24 px grid). The cloud shape is shared. */
+const CLOUD = "M7 17.5h9.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 7.6 9.6 4 4 0 0 0 7 17.5z", CLOUD_HIGH = "M7 14.5h9.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 7.6 6.6 4 4 0 0 0 7 14.5z";
+const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  moon: '<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/>',
+  partlyDay: '<circle cx="8" cy="8" r="3"/><path d="M8 2.5v1M2.5 8h1M4.1 4.1l.7.7M11.9 4.1l-.7.7"/><path d="M9.5 19.5h8a3 3 0 0 0 .5-5.96A4.3 4.3 0 0 0 10 12.6a3.5 3.5 0 0 0-.5 6.9z"/>',
+  partlyNight: '<path d="M12.5 6.2A4.5 4.5 0 0 1 7 2.6a4.5 4.5 0 1 0 5.5 3.6z" transform="translate(-1 1)"/><path d="M9.5 19.5h8a3 3 0 0 0 .5-5.96A4.3 4.3 0 0 0 10 12.6a3.5 3.5 0 0 0-.5 6.9z"/>',
+  cloud: '<path d="' + CLOUD + '"/>',
+  fog: '<path d="' + CLOUD_HIGH + '"/><path d="M5 18h14M7.5 21h9"/>',
+  drizzle: '<path d="' + CLOUD_HIGH + '"/><path d="M9 18v1M12 18v1M15 18v1"/>',
+  rain: '<path d="' + CLOUD_HIGH + '"/><path d="M9 17.5l-1 3M12.5 17.5l-1 3M16 17.5l-1 3"/>',
+  snow: '<path d="' + CLOUD_HIGH + '"/><path d="M8.5 18.5h.01M12 18.5h.01M15.5 18.5h.01M10.2 21h.01M13.8 21h.01" stroke-width="2.2"/>',
+  storm: '<path d="' + CLOUD_HIGH + '"/><path d="M12.5 15.5l-2 3h3l-2 3"/>',
+};
+function skyIcon(code, day) {
+  if (code <= 1) return day ? "sun" : "moon";
+  if (code === 2) return day ? "partlyDay" : "partlyNight";
+  if (code === 3) return "cloud";
+  if (code === 45 || code === 48) return "fog";
+  if (code >= 51 && code <= 57) return "drizzle";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 95) return "storm";
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  return "cloud";
+}
+/* Day or night by the local clock until the weather service says exactly (sunrise and sunset differ by place). */
+let isDayKnown = null;
+function renderTimeIcon() {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: WALK.tz }).format(new Date()));
+  const day = isDayKnown === null ? (h >= 6 && h < 20) : isDayKnown;
+  $("timeIcon").innerHTML = ICONS[day ? "sun" : "moon"];
+}
 async function loadWeather() {
+  const forCity = WALK.id; isDayKnown = null; $("skyIcon").innerHTML = ""; renderTimeIcon();
   try {
     const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + WALK.lat + "&longitude=" + WALK.lon + "&current=temperature_2m,weather_code,is_day&timezone=auto");
     if (!res.ok) throw new Error(res.status);
@@ -939,6 +975,9 @@ async function loadWeather() {
     if (!c || typeof c.temperature_2m !== "number") throw new Error("bad data");
     $("temp").textContent = Math.round(c.temperature_2m) + "°C";
     $("sky").textContent = WMO[c.weather_code] || "Weather unknown";
+    if (forCity !== WALK.id) return;
+    isDayKnown = c.is_day === 1 || (c.is_day === 0 ? false : null); renderTimeIcon();
+    if (typeof c.weather_code === "number") $("skyIcon").innerHTML = ICONS[skyIcon(c.weather_code, isDayKnown !== false)];
   } catch (e) { $("sky").textContent = "Weather unavailable right now"; }
 }
 
