@@ -6,13 +6,19 @@ Ulica (Google Street View, na wysokości oczu), lokalne radio na żywo i opcjona
 
 ## Dwa tryby
 
+Spacer jest trybem głównym. Pierwszy ekran daje dwa wejścia: „Take me on a 10-minute walk” (wyróżnione, trasa wylosowana z góry i widoczna w panelu) i „Just wander somewhere”. Google ładuje widok ulicy dopiero po wyborze.
+
+Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” losuje tylko trasy (najpierw niewidziane, z innego miasta), w snuciu się „Take me somewhere else” losuje tylko miejsca.
+
 1. **Choose a walk – 10-minute walks (wycieczka zorganizowana).** Trasa od A do B, około 10 minut, kilka przystanków.
    - Karta startowa: czas, liczba przystanków, 2 zdania zapowiedzi.
    - Na każdym przystanku: postój, powolne rozejrzenie się dookoła i 2–3 zdania przewodnika (ostatnie zapowiada następny przystanek). Pisany tekst, bez lektora, bo gra radio.
    - Na końcu: finał i propozycja kolejnej trasy.
    - Między przystankami szybszy krok. Kliknięcie przystanku na timeline: szybki marsz do niego (bez teleportu).
+   - Na górze obrazu cienki pasek postępu z kropką na każdy przystanek (wg odległości na trasie). Timeline w panelu pokazuje prawdę: przystanek jest „tu”, dopiero gdy faktycznie do niego doszliśmy, „odwiedzony” po odejściu, a przystanek, do którego ulice nie prowadzą, jest oznaczony jako pominięty.
+   - Forma TV: w drodze do ostatniego przystanku w górnym rogu obrazu pojawia się „Up next” (kolejny spacer). Po finale rusza odliczanie 25 s z „Go now” i „Stay here” (także przeciągnięcie widoku zatrzymuje odliczanie; przy ukrytej karcie odliczanie czeka). Potem obraz i radio łagodnie gasną, a nowe miasto wchodzi z własnym radiem. Jeśli radio było wyłączone, zostaje wyłączone.
    - Odcinek do następnego przystanku jest planowany z góry podczas postoju (przeszukanie połączeń między zdjęciami Google), więc przewodnik nie kręci się w kółko.
-2. **Choose a place – snucie się.** Bez trasy, zegara i celu: ulica, nazwa miejsca, czas lokalny, radio. Wolne tempo, co kilka kroków spokojne spojrzenie w bok. Rzadkie, małe notki (Wikipedia), które same znikają. Spacer trwa, aż klikniesz „Take me somewhere else”.
+2. **Choose a place – snucie się.** Bez trasy, zegara i celu: ulica, nazwa miejsca, czas lokalny, radio. Wolne tempo, co kilka kroków spokojne spojrzenie w bok. Rzadkie, małe notki (Wikipedia), które same znikają. Spacer trwa, aż klikniesz „Take me somewhere else”. Na obrazie tylko dyskretnie: nazwa ulicy i czas „X min here”. Przeglądarka pamięta odwiedzone punkty startu (localStorage, bez kont) i wybiera niewidziany; gdy wszystkie są widziane, ten sprzed najdłuższego czasu.
 
 ## Pliki
 
