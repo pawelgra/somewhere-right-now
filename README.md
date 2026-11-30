@@ -26,6 +26,20 @@ Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” lo
 
 **Ekran (30.11):** prawy panel w kolejności: opis trasy, radio, czas i pogoda (mniejsze, z ikonkami), mapa (domyślnie rozwinięta na komputerze, zwinięta na telefonie; da się zwinąć). Pomarańcz tylko dla akcji i postępu, etykiety są szare. Pod ulicą rząd „Recommended walks”: 3–4 karty tylko ze spacerami (zdjęcie w stałym kadrze 2:1 przycinane bez względu na proporcje, pełny tytuł, miasto z etykietą kraju w jednej linii, czas jako plakietka na zdjęciu), najpierw nowe (plakietka „New”, pole `isNew` w `ROUTES`), potem niewidziane w tej przeglądarce; to nasz wybór, nie statystyka popularności. Ten sam rząd jest w trybie snucia się, bo spacer ma priorytet. Link „All walks” otwiera listę spacerów.
 
+## Próba: płynniejszy spacer (`?smooth=1`, od 30.11)
+
+Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; bez tego wszystko działa po staremu, żeby dało się porównać. Street View to osobne zdjęcia co kilka metrów, więc filmu z tego nie będzie; męczy przede wszystkim rytm „obrót, bezruch, skok, bezruch” (pomiar: ok. 70% czasu obraz stał). W próbie kamera nigdy nie stoi:
+
+- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°), także w trakcie kroku;
+- między krokami widok powoli „najeżdża” do przodu (zoom Street View 1 → 1,22), a krok Google tylko kontynuuje ten ruch; zoom wraca w trakcie przejścia;
+- między przystankami co 16–26 s spojrzenie w bok (22–38°, ok. 6,5 s) bez zatrzymywania się;
+- strzałki Google i nazwy ulic malowane na jezdni są niewidoczne (strzałki dalej działają);
+- przełączenie zdjęcia bez przejścia Google (luka w zdjęciach) = krótkie przyciemnienie zamiast twardego cięcia;
+- lekka „filmowa” korekta samego zdjęcia (bez logo i atrybucji) i delikatna winieta;
+- planowanie trasy karze zmianę daty zdjęć między krokami (lato/zima, inne światło). W Gliwicach nic nie zmieniło: zostają dwa krótkie odcinki starszych zdjęć (2022, 2024), bo innej drogi nie ma.
+
+Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: bez dryfu, najazdu i spojrzeń (zostaje przyciemnienie). Do sprawdzenia przed włączeniem dla wszystkich: czy korekta kolorów zdjęć jest zgodna z warunkami Google (łatwo ją wyłączyć jedną linią CSS).
+
 ## Pliki
 
 - `index.html` – cała aplikacja (miasta, trasy, silnik spaceru, radio, mapa).
