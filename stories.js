@@ -43,6 +43,18 @@ window.STORIES = {
     ],
     finale: "The Royal Road from gate to castle, the way Polish kings came into their city."
   },
+  "gliwice-oldtown": {
+    intro: "Gliwice grew up in the 13th century on the road from Kraków to Wrocław, and until 1945 it was the German city of Gleiwitz. This walk starts at a theatre the war turned into a ruin and ends at the cathedral, crossing the small walled old town on the way.",
+    stops: [
+      "The Victoria Theatre opened in 1899, with seats for 1,100 people, inside a complex that also held a hotel, a café, a cinema and baths. In March 1945 Soviet soldiers set it on fire and the whole interior burned. Since 1996 it has been used as a stage just as it is, roofless walls and all. We head west, towards the old town.",
+      "Villa Caro was built in 1882–1885 for the industrialist Oscar Caro. Its rooms kept almost all of their original furnishings, so today it is a museum of how Upper Silesia's factory owners lived. A sculpted lion keeps watch in front. Ahead, a tall Gothic tower marks the next stop.",
+      "All Saints' Church is a Gothic hall church from the 15th and 16th centuries. Its tower is about 64 metres high, and on clear days the Beskid mountains can be seen from its terrace. The cross on top was put up in 1950, for the city's 700th anniversary. Around the corner is the market square.",
+      "The market square is a near-perfect square, about 75 by 75 metres, with two lanes leaving from each corner, exactly as it was laid out in the Middle Ages. The town hall in the middle was rebuilt after fires in 1601 and 1711, and today couples get married inside. Neptune on the fountain, carved in 1794, is known locally as George with a fork. Just south of the square stands the castle.",
+      "Piast Castle was never a castle. It grew in the 14th century out of two towers in the town walls, and for about four hundred years it served mostly as a prison. It only got its royal-sounding name in 1983, and now it is part of the city museum. Next to it you can see a stretch of the medieval walls. The cathedral is one block further.",
+      "The Cathedral of Saints Peter and Paul was built in 1896–1900 as an ordinary parish church. It became a cathedral in 1992, when Pope John Paul II created the Diocese of Gliwice. Its organ, first built here by a Gliwice organ maker in 1900, still fills the nave."
+    ],
+    finale: "A burned theatre, a factory owner's home, a Gothic tower, a market square, a prison called a castle and a cathedral: old Gliwice in ten minutes. About three kilometres north stands the wooden Gliwice Radio Tower, where the staged attack of 31 August 1939 took place, the eve of the Second World War."
+  },
   "edinburgh-mile": {
     intro: "The Royal Mile runs down a ridge from a castle on volcanic rock to the old burgh of Canongate. It is roughly a Scots mile, a little longer than an English one.",
     stops: [

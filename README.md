@@ -10,6 +10,8 @@ Spacer jest trybem głównym. Pierwszy ekran daje dwa wejścia: „Take me on a 
 
 Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” losuje tylko trasy (najpierw niewidziane, z innego miasta), w snuciu się „Take me somewhere else” losuje tylko miejsca.
 
+**Pasek pod ulicą (30.11):** okrągły play/pauza, przycisk losowania („Another walk” w spacerze, „Somewhere else” w snuciu się) i jeden „Browse”. Browse otwiera panel z zakładkami Walks (domyślna) i Places; obie listy są podzielone na kontynenty, miasto jest pierwsze, a kraj to mała etykieta obok. Pod obrazem: miasto, etykieta kraju i sama ulica (bez województwa). Data zdjęcia jest w rogu obrazu.
+
 1. **Choose a walk – 10-minute walks (wycieczka zorganizowana).** Trasa od A do B, około 10 minut, kilka przystanków.
    - Karta startowa: czas, liczba przystanków, 2 zdania zapowiedzi.
    - Na każdym przystanku: postój, powolne rozejrzenie się dookoła i 2–3 zdania przewodnika (ostatnie zapowiada następny przystanek). Pisany tekst, bez lektora, bo gra radio.
