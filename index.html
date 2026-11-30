@@ -269,9 +269,9 @@ body.cinema #map { height: 200px; }
 .tc-inner { max-width: 760px; display: grid; gap: 16px; }
 .tc-kicker, .tc-title, .tc-about, .tc-foot { opacity: 0; transform: translateY(10px); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); }
 .titlecard[data-on="true"] :is(.tc-kicker, .tc-title, .tc-about, .tc-foot) { opacity: 1; transform: none; }
-.titlecard[data-on="true"] .tc-kicker { transition-delay: .5s; }
-.titlecard[data-on="true"] .tc-title { transition-delay: 1.2s; }
-.titlecard[data-on="true"] .tc-about { transition-delay: 2.3s; }
+.titlecard[data-on="true"] .tc-kicker { transition-delay: .6s; }
+.titlecard[data-on="true"] .tc-title { transition-delay: 1.45s; }
+.titlecard[data-on="true"] .tc-about { transition-delay: 2.75s; }
 .titlecard[data-on="true"] .tc-foot { transition-delay: var(--foot, 5s); }
 .tc-kicker { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: 400 13px/1.3 var(--font-data); color: rgba(232,236,240,.75); }
 .tc-kicker .tc-city { font: 500 15px/1.2 var(--font-body); color: var(--fog); }
@@ -440,7 +440,7 @@ body.cinema #map { height: 200px; }
 
       <div class="radio" id="radio" data-playing="false">
         <div class="radio-head">
-          <button class="play" id="playBtn" type="button" aria-pressed="false" aria-label="Play local radio">
+          <button class="play" id="playBtn" type="button" aria-label="Play local radio">
             <svg id="iconPlay" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
             <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
           </button>
@@ -1066,11 +1066,16 @@ let wantRadio = false, radioIdx = 0, radioFails = 0, stallTimer = null;
 /* Station buttons: every station is from the same city as the street. */
 function radioFailed() { radioFails++; radioIdx = (radioIdx + 1) % WALK.radio.length; startRadio(); }
 function setRadioStatus(t, tone) { $("radioStatus").textContent = t; $("radioStatus").dataset.tone = tone || ""; }
+/* The button shows what a press will do: pause while the radio is on (playing or tuning in), play while it is off.
+   The red "Live" dot shows only real sound. (SVG icons have no .hidden property: toggle the attribute.) */
+function renderPlayBtn() {
+  const on = wantRadio;
+  $("playBtn").setAttribute("aria-label", on ? "Pause local radio" : "Play local radio");
+  $("iconPlay").toggleAttribute("hidden", on); $("iconPause").toggleAttribute("hidden", !on);
+}
 function setPlayingUI(on) {
   $("radio").dataset.playing = String(on);
-  $("playBtn").setAttribute("aria-pressed", String(on));
-  $("playBtn").setAttribute("aria-label", on ? "Pause local radio" : "Play local radio");
-  $("iconPlay").hidden = on; $("iconPause").hidden = !on;
+  renderPlayBtn();
 }
 function startRadio() {
   if (radioFails >= WALK.radio.length) {
@@ -1078,6 +1083,7 @@ function startRadio() {
     setRadioStatus(WALK.city + "'s radio is silent right now. The walk goes on.", "warn"); return;
   }
   const s = WALK.radio[radioIdx];
+  renderPlayBtn();
   [...$("stations").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === radioIdx)));
   $("stationName").textContent = s.name; $("stationAbout").textContent = s.about;
   setRadioStatus(radioFails ? "Previous station didn't answer. Tuning in to " + s.name + "…" : "Tuning in…");
@@ -1735,7 +1741,7 @@ $("unStay").addEventListener("click", () => { cancelCountdown(); $("walkState").
    and rises when the walk starts. Chosen with a click (or handed over by "Up next"), the walk starts by itself after
    TITLE_MS; "Start now" starts it at once. Opened from a link or "Walk again", it waits for Start.
    The countdown waits while the tab is hidden. The same text stays in the panel, so nothing is lost when it goes. */
-const TITLE_MS = 12000;
+const TITLE_MS = 14400;         // 12 s + 20% (Paweł, 30.11); the reveal below is stretched by the same 20%
 const TITLE_SPIN_DEG = 16;      // how far the camera turns while the card is up
 let titleOn = false, titleTimer = null, titleSpin = null, titleGen = 0;
 function showTitleCard(auto) {
@@ -1747,12 +1753,12 @@ function showTitleCard(auto) {
   $("tcAbout").textContent = (r.story && r.story.intro) || r.about || "";
   $("tcMeta").textContent = r.minutes + " minutes · " + named.length + " stops";
   const ol = $("tcStops"); ol.innerHTML = "";
-  const t0 = 3.4, gap = Math.min(0.55, 3.2 / named.length);   // stops are drawn one by one, all within ~3 s
+  const t0 = 4.1, gap = Math.min(0.66, 3.85 / named.length);   // stops are drawn one by one, all within ~4 s
   named.forEach((st, i) => {
     const li = document.createElement("li"), sp = document.createElement("span");
     sp.textContent = st.name; li.appendChild(sp); li.style.setProperty("--d", (t0 + i * gap).toFixed(2) + "s"); ol.appendChild(li);
   });
-  card.style.setProperty("--foot", (t0 + named.length * gap + 0.3).toFixed(2) + "s");
+  card.style.setProperty("--foot", (t0 + named.length * gap + 0.35).toFixed(2) + "s");
   $("tcStartLabel").textContent = auto ? "Start now" : "Start the walk";
   $("tcTimerBox").hidden = !auto;
   titleOn = true; quietRadio = true; const gen = ++titleGen;
