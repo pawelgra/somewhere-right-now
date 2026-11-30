@@ -34,4 +34,4 @@ Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” lo
 
 ## Klucz i koszty
 
-Klucz Google Maps nie jest zapisany w kodzie. Strona prosi o niego przy pierwszym otwarciu i trzyma go tylko w przeglądarce. Klucz jest ograniczony do `pawelgra.github.io`. Google liczy otwarcie widoku ulicy, nie kroki; strona ma limit spacerów na dzień i miesiąc w przeglądarce.
+Klucz Google Maps jest wbudowany w stronę (`BUILT_IN_KEY` w `index.html`), więc nikt nie musi go wpisywać. To klucz przeglądarkowy, z natury widoczny dla każdego, dlatego jest ograniczony do `pawelgra.github.io`. Google liczy otwarcie widoku ulicy, nie kroki; strona ma limit spacerów na dzień i miesiąc w przeglądarce.
