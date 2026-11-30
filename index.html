@@ -147,27 +147,11 @@ body.cinema #map { height: 200px; }
 .fs-icon { position: absolute; top: 24px; left: 10px; z-index: 5; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(11,14,19,.62); color: #fff; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); }
 .fs-icon:hover { background: rgba(11,14,19,.85); border-color: var(--sodium); }
 .fs-icon svg { width: 20px; height: 20px; }
-.timeline { list-style: none; margin: 18px 0 0; padding: 0; display: flex; position: relative; }
-.timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); }
-.timeline li { flex: 1 1 0; min-width: 0; position: relative; padding-top: 20px; text-align: center; font-size: 11px; line-height: 1.25; color: var(--haze); }
-.timeline li::before { content: ""; position: absolute; top: 0; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--night); border: 2px solid var(--line); box-sizing: border-box; }
-.timeline li::after { content: ""; position: absolute; top: 6px; left: 0; width: 100%; height: 2px; background: transparent; z-index: -0; }
-.timeline li[data-state="done"]::after { background: var(--sodium); }
-.timeline li:first-child::after { left: 50%; width: 50%; }
-.timeline li:last-child::after { width: 50%; }
-.timeline li[data-state="done"]::before { background: var(--sodium); border-color: var(--sodium); }
-.timeline li[data-state="next"]::before { border-color: var(--sodium); box-shadow: 0 0 0 4px rgba(242,184,75,.18); }
-.timeline li[data-state="done"], .timeline li[data-state="next"] { color: var(--fog); }
-.timeline li[data-state="next"] { font-weight: 600; }
 .stop-tip { position: absolute; z-index: 30; width: min(280px, 100%); padding: 10px 12px; border-radius: 10px; background: #1b222c; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: none; }
 .stop-tip b { display: block; font: 600 14px/1.25 var(--font-body); color: var(--fog); margin-bottom: 4px; }
 .stop-tip span { display: block; font-size: 13px; line-height: 1.4; color: var(--haze); }
 .stop-tip span:empty { display: none; }
 .stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
-.timeline button { all: unset; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding: 0 2px; border-radius: 4px; overflow-wrap: anywhere; }
-.timeline button:hover { color: var(--sodium); }
-.timeline button:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
-.timeline span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding: 0 4px; }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
 .route-stops li::before { content: counter(st); position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); font: 500 10px/18px var(--font-data); text-align: center; }
@@ -211,7 +195,14 @@ body.cinema #map { height: 200px; }
 .trackbar { position: absolute; top: 0; left: 0; right: 0; height: 18px; z-index: 4; pointer-events: none; background: linear-gradient(rgba(10,13,18,.6), rgba(10,13,18,0)); }
 .trackbar .rail { position: absolute; left: 16px; right: 16px; top: 8px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); }
 .trackbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--sodium); transition: width 1.4s linear; }
-.trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); }
+.trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); cursor: pointer; pointer-events: auto; }
+.trackbar .dot::before { content: ""; position: absolute; inset: -9px; }  /* 26px hit area for fingers */
+.trackbar .dot:hover, .trackbar .dot:focus-visible { border-color: var(--sodium); outline-offset: 4px; }
+.trackbar .dot[data-state="next"] { border-color: var(--sodium); }
+.frame .stop-tip { z-index: 8; }
+.frame #stopLabel { left: 60px; max-width: calc(100% - 76px); }
+.frame:has(.upnext:not([hidden])) #stopLabel { display: none; }
+.stopline { margin: 14px 0 0; font: 500 11px/1.4 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--sodium); }
 .trackbar .dot[data-state="done"] { background: var(--sodium); border-color: var(--sodium); }
 .trackbar .dot[data-state="here"] { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--sodium); border-color: #fff; box-shadow: 0 0 0 3px rgba(244,184,96,.35); }
 .trackbar .dot[data-state="missed"] { opacity: .45; }
@@ -236,10 +227,6 @@ body.cinema #map { height: 200px; }
 .entry small { color: var(--haze); font-size: 13px; }
 .ghost.quiet { border-color: transparent; color: var(--haze); }
 .ghost.quiet:hover { color: var(--fog); border-color: var(--line); }
-.timeline li[data-state="here"]::before { background: var(--sodium); border-color: var(--fog); box-shadow: 0 0 0 4px rgba(244,184,96,.3); }
-.timeline li[data-state="here"] { color: var(--fog); font-weight: 600; }
-.timeline li[data-state="missed"] { color: var(--haze); text-decoration: line-through; }
-.timeline li[data-state="missed"]::before { border-style: dashed; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
 </head>
@@ -261,7 +248,9 @@ body.cinema #map { height: 200px; }
           <div class="cam-bar"><span class="tag" id="camTag">Camera</span><button type="button" id="camClose" aria-label="Close live camera">×</button></div>
           <div class="cam-video"><div id="camPlayer"></div></div>
         </div>
-        <div class="trackbar" id="trackbar" aria-hidden="true" hidden><div class="rail"><div class="fill" id="trackFill"></div></div></div>
+        <nav class="trackbar" id="trackbar" aria-label="Stops on this walk" hidden><div class="rail"><div class="fill" id="trackFill"></div></div></nav>
+        <div class="hud" id="stopLabel" aria-hidden="true" hidden></div>
+        <div class="stop-tip" id="stopTip" role="tooltip" hidden></div>
         <div class="hud" id="hud" aria-hidden="true" hidden></div>
         <section class="upnext" id="upnext" aria-label="Up next" hidden>
           <p class="lbl">Up next</p>
@@ -329,8 +318,7 @@ body.cinema #map { height: 200px; }
         <p class="eyebrow" id="eyebrow">Somewhere</p>
         <h2 id="placeName">Wandering</h2>
         <p class="line" id="routeAbout" hidden></p>
-        <ol class="timeline" id="timeline" aria-label="Stops on this walk" hidden></ol>
-        <div class="stop-tip" id="stopTip" role="tooltip" hidden></div>
+        <p class="stopline" id="stopLine" role="status" hidden></p>
       </div>
 
       <dl class="now">
@@ -824,8 +812,9 @@ function applyCity() {
   $("eyebrow").textContent = WALK.city + ", " + WALK.country;
   $("placeName").textContent = ROUTE ? ROUTE.title : "Wandering from " + WALK.start.name;
   $("eyebrow").textContent = WALK.city + ", " + WALK.country + (ROUTE ? " · " + ROUTE.minutes + "-minute walk · " + ROUTE.stops.filter((x) => x.name).length + " stops" : "");
-  $("routeAbout").hidden = $("timeline").hidden = !ROUTE;
-  if (ROUTE) { $("routeAbout").textContent = (ROUTE.story && ROUTE.story.intro) || ROUTE.about || ""; renderRouteStops(); }
+  $("routeAbout").hidden = !ROUTE;
+  if (ROUTE) $("routeAbout").textContent = (ROUTE.story && ROUTE.story.intro) || ROUTE.about || "";
+  renderStopLine();
   $("here").textContent = WALK.start.name + ", " + WALK.city;
   $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
   $("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
@@ -1013,33 +1002,19 @@ function stopState(i) {
   return "";
 }
 const nextStopIndex = () => atStop !== -1 ? -1 : ROUTE.stops.findIndex((s, i) => s.name && i >= wpIndex);
-function renderRouteStops() {
-  const ol = $("timeline"); ol.innerHTML = "";
+/* Panel: which stop we are at, or which one we are walking to. The story itself shows under the street. */
+function renderStopLine() {
+  const el = $("stopLine"); el.hidden = !ROUTE;
   if (!ROUTE) return;
-  const nextI = nextStopIndex();
-  ROUTE.stops.forEach((s, i) => {
-    if (!s.name) return;
-    const li = document.createElement("li"); li.innerHTML = "<span></span>"; li.firstChild.textContent = s.name;
-    li.dataset.state = i === nextI ? "next" : stopState(i);
-    if (li.dataset.state === "next") li.setAttribute("aria-current", "step");
-    if (li.dataset.state === "here") li.setAttribute("aria-current", "location");
-    if (i >= wpIndex && i !== atStop) {
-      li.innerHTML = '<button type="button"></button>'; li.firstChild.textContent = s.name;
-      li.firstChild.setAttribute("aria-label", "Go on to " + s.name);
-      li.firstChild.addEventListener("click", (e) => {
-        if (li.dataset.touch === "1" && $("stopTip").dataset.for !== String(i)) { e.preventDefault(); showTip(li, s, i); return; }   // touch: first tap shows the info, second goes
-        fastForward(i);
-      });
-    } else li.firstChild.tabIndex = 0;
-    li.addEventListener("pointerdown", (e) => { li.dataset.touch = e.pointerType === "touch" ? "1" : ""; if (e.pointerType === "touch" && (i < wpIndex || i === atStop)) showTip(li, s, i); });
-    li.addEventListener("mouseenter", () => showTip(li, s, i));
-    li.addEventListener("mouseleave", hideTip);
-    li.firstChild.addEventListener("focus", () => showTip(li, s, i));
-    li.firstChild.addEventListener("blur", hideTip);
-    ol.appendChild(li);
-  });
+  const named = ROUTE.stops.map((s, i) => s.name ? i : -1).filter((i) => i >= 0), n = named.length;
+  let txt;
+  if (ended) txt = "Walk complete · " + n + " of " + n + " stops";
+  else if (atStop !== -1) txt = "Stop " + (named.indexOf(atStop) + 1) + " of " + n + " · " + ROUTE.stops[atStop].name;
+  else { const k = nextStopIndex(); txt = k >= 0 ? "Next: " + ROUTE.stops[k].name + " · stop " + (named.indexOf(k) + 1) + " of " + n : ""; }
+  el.textContent = txt;
+  $("stopLabel").textContent = txt; $("stopLabel").hidden = !ROUTE || !txt;
 }
-function renderProgress() { hideTip(); renderRouteStops(); renderBar(); renderHud(); }
+function renderProgress() { hideTip(); renderBar(); renderStopLine(); renderHud(); }
 /* The thin line on the street: how far along the walk we really are, a dot for every stop. */
 function renderBar() {
   const bar = $("trackbar"); bar.hidden = !ROUTE;
@@ -1050,9 +1025,26 @@ function renderBar() {
   if (bar.dataset.route !== ROUTE.id) {
     bar.dataset.route = ROUTE.id;
     rail.querySelectorAll(".dot").forEach((d) => d.remove());
-    st.forEach((s, i) => { if (!s.name) return; const d = document.createElement("i"); d.className = "dot"; d.dataset.i = i; rail.appendChild(d); });
+    st.forEach((s, i) => {
+      if (!s.name) return;
+      const d = document.createElement("button"); d.type = "button"; d.className = "dot"; d.dataset.i = i;
+      d.addEventListener("pointerdown", (e) => { d.dataset.touch = e.pointerType === "touch" ? "1" : ""; });
+      d.addEventListener("click", () => {
+        if (d.dataset.touch === "1" && $("stopTip").dataset.for !== String(i)) { showTip(d, i); return; }   // touch: first tap shows the info, second goes
+        if (i >= wpIndex && i !== atStop) fastForward(i); else showTip(d, i);
+      });
+      d.addEventListener("mouseenter", () => showTip(d, i)); d.addEventListener("mouseleave", hideTip);
+      d.addEventListener("focus", () => showTip(d, i)); d.addEventListener("blur", hideTip);
+      rail.appendChild(d);
+    });
   }
-  rail.querySelectorAll(".dot").forEach((d) => { const i = Number(d.dataset.i); d.style.left = (100 * cum[i] / total) + "%"; d.dataset.state = stopState(i); });
+  const nextI = nextStopIndex(), named = st.filter((x) => x.name).length;
+  rail.querySelectorAll(".dot").forEach((d, k) => {
+    const i = Number(d.dataset.i), stt = i === nextI ? "next" : stopState(i);
+    d.style.left = (100 * cum[i] / total) + "%"; d.dataset.state = stt;
+    d.setAttribute("aria-label", "Stop " + (k + 1) + " of " + named + ": " + st[i].name + (stt === "here" ? ", you are here" : stt === "done" ? ", visited" : stt === "missed" ? ", skipped" : stt === "next" ? ", walking there now" : ", ahead"));
+    if (stt === "here") d.setAttribute("aria-current", "location"); else if (stt === "next") d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
+  });
   let done;
   if (ended || wpIndex >= st.length) done = total;
   else if (wpIndex === 0) done = 0;
@@ -1075,21 +1067,21 @@ function renderHud() {
   h.textContent = (streetName || WALK.start.name) + " · " + (m < 1 ? "just arrived" : m + " min here");
 }
 setInterval(renderHud, 15000);
-/* Hover a stop on the timeline (tap on a phone): what the place is. */
-function showTip(li, s, i) {
-  const tip = $("stopTip"), t = s.wiki && stopText[s.wiki];
+/* Hover or focus a dot on the line (tap on a phone): what the place is. */
+function showTip(dot, i) {
+  const st = ROUTE.stops[i], tip = $("stopTip"), t = st.wiki && stopText[st.wiki];
   tip.innerHTML = "<b></b><span></span><small></small>";
-  tip.children[0].textContent = s.name;
-  tip.children[1].textContent = t && t.text ? (t.text.length > 180 ? t.text.slice(0, 180).replace(/\s+\S*$/, "") + "…" : t.text) : "";
+  tip.children[0].textContent = st.name;
+  tip.children[1].textContent = t && t.text ? (t.text.length > 160 ? t.text.slice(0, 160).replace(/\s+\S*$/, "") + "…" : t.text) : "";
   const stt = stopState(i);
   tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : "Click to walk on here";
   tip.dataset.for = String(i); tip.hidden = false;
-  const box = $("timeline").parentElement.getBoundingClientRect(), r = li.getBoundingClientRect();
-  const w = tip.offsetWidth, x = Math.max(0, Math.min(box.width - w, r.left - box.left + r.width / 2 - w / 2));
-  tip.style.left = x + "px"; tip.style.top = (r.bottom - box.top + 8) + "px";
+  const box = $("stopTip").parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
+  const w = tip.offsetWidth, x = Math.max(8, Math.min(box.width - w - 8, r.left - box.left + r.width / 2 - w / 2));
+  tip.style.left = x + "px"; tip.style.top = (r.bottom - box.top + 6) + "px";
 }
 function hideTip() { const t = $("stopTip"); if (t) { t.hidden = true; t.dataset.for = ""; } }
-/* Click a stop ahead on the timeline: walk there with quick steps (no teleport), then look around as usual. */
+/* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. */
 function fastForward(i) {
   if (!ROUTE || i < wpIndex || i === atStop) return;
   ffTo = i; cancelAnimationFrame(turnAnim); $("caption").hidden = true;
@@ -1323,7 +1315,7 @@ function routeStep() {
   if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
     wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0;
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
-    atStop = target.name && !passing ? wpIndex - 1 : -1;   // standing here now; the timeline moves on only when we walk on
+    atStop = target.name && !passing ? wpIndex - 1 : -1;   // standing here now; the line moves on only when we walk on
     renderProgress(); mapStops();
     if (wpIndex < ROUTE.stops.length) planLeg(wpIndex);   // plan the next stretch while we stand and look
     if (ffTo >= 0 && ffTo < wpIndex) ffTo = -1;
@@ -1426,7 +1418,7 @@ function hopToward(here, want, target, d, replan) {
   });
 }
 function finishRoute() {
-  ended = true; clearTimeout(tick); renderBar();
+  ended = true; clearTimeout(tick); renderProgress();
   const last = ROUTE.stops[ROUTE.stops.length - 1];
   const nx = nextRoute || pickRoute(ROUTE.city);
   showNote({ title: "You made it to " + last.name, text: (ROUTE.story && ROUTE.story.finale) || "", at: last,
