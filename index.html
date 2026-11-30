@@ -1753,6 +1753,7 @@ function showTitleCard(auto) {
   $("tcStartLabel").textContent = auto ? "Start now" : "Start the walk";
   $("tcTimerBox").hidden = !auto;
   titleOn = true; quietRadio = true; const gen = ++titleGen;
+  if (pano) planAhead(0, pano.getPano());   // plan the whole walk while the title card is read (Google photo descriptions only, no extra views)
   card.dataset.on = "false"; card.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => { if (gen === titleGen) card.dataset.on = "true"; }));
   if (!audio.paused) fadeVolume(radioTarget(), reduceMotion ? 0 : 1500);
