@@ -850,7 +850,7 @@ const ROUTE_STEP_MS = 2700;  // on a walk from A to B: brisker between stops
 const FF_STEP_MS = 1200;     // skipping ahead to a stop: quick steps, same smooth moves
 const LOOK_MS = 16000;       // at a stop: a slow look all around
 const INTRO_MS = 9000;       // the start card of a walk
-const PLAN_MAX = 450;        // how far we search ahead when planning a stretch (photos looked at)
+const PLAN_MAX = 300;        // how far we search ahead when planning a stretch (photos looked at, each once)
 const ARRIVE_M = 25;         // "we are at the waypoint" radius in metres
 const OLD_PHOTO_YEARS = 5;   // older photos get a stronger date label
 /* Cost guard. Google bills the opening of the street view (measured 29.11.2026: a few dozen billed requests
@@ -1438,7 +1438,8 @@ function stepDirect(link) { cameFrom = pano.getPano(); bump("jump"); pano.setPan
      the stop's exact point and come back the same way;
    - where the photos break off (a big square, a park), the plan bridges to the nearest photo further on
      instead of turning back. */
-const STEP_COST_M = 8, TURN_BACK_M = 30, SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 20;
+const STEP_COST_M = 8, PLAN_H = 1.6 * (1 + STEP_COST_M / 8), TURN_BACK_M = 30,   // PLAN_H: aim as eagerly as before, now that a metre of street costs ~2 (distance + step)
+  SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 20, STALL_N = 60;
 let plans = {}, planWait = 0, chainTok = null, replans = 0, offSteps = 0;
 const inflight = new Map(), planCache = new Map();
 const planWaitOver = () => planWait >= PLAN_WAIT_STEPS;
@@ -1476,15 +1477,15 @@ async function planLeg(i, startId) {
   const pr = (async () => {
     const ll = new Map([[startId, s0.ll]]), from = new Map([[startId, null]]), g = new Map([[startId, 0]]), closed = new Set();
     const open = [{ id: startId, f: distanceM(s0.ll, target) }];
-    let best = startId, bestH = distanceM(s0.ll, target), n = 0, bridges = 0;
+    let best = startId, bestH = distanceM(s0.ll, target), n = 0, bridges = 0, gotCloser = 0;
     while (n < PLAN_MAX) {
-      if (!open.length) {                             // an island of photos: bridge the gap towards the stop
+      if (!open.length || n - gotCloser > STALL_N) {  // an island of photos, or no photo gets any closer: bridge the gap towards the stop
         if (bestH <= SEE_M || bridges >= BRIDGES) break;
         bridges++;
         const b = await bridgeFrom(ll.get(best), target);
         if (!b || closed.has(b.id) || distanceM(b.ll, target) > bestH - 10) break;
         ll.set(b.id, b.ll); from.set(b.id, best); g.set(b.id, g.get(best) + distanceM(ll.get(best), b.ll) + 40);
-        open.push({ id: b.id, f: 0 });
+        open.push({ id: b.id, f: -1 }); gotCloser = n;
         continue;
       }
       open.sort((a, b) => a.f - b.f);
@@ -1494,10 +1495,9 @@ async function planLeg(i, startId) {
       const info = await panoInfo(curId); n++;
       if (!info) continue;
       const h = distanceM(info.ll, target);
+      if (h < bestH - 1) gotCloser = n;
       if (h < bestH) { bestH = h; best = curId; }
       if (h <= 18) break;
-      open.sort((a, b) => a.f - b.f);                 // meanwhile fetch ahead for the next best two, so planning doesn't crawl
-      open.slice(0, 2).forEach((o) => planCache.has(o.id) && planCache.get(o.id).then((x) => x && x.links.forEach(panoInfo)));
       const nb = await Promise.all(info.links.map(panoInfo));
       info.links.forEach((id, j) => {
         const m = nb[j]; if (!m || closed.has(id)) return;
@@ -1505,7 +1505,7 @@ async function planLeg(i, startId) {
         const prev = from.get(curId), back = prev && ll.has(prev) && distanceM(info.ll, m.ll) > SAME_SPOT_M &&
           angleDiff(bearing(ll.get(prev), info.ll), bearing(info.ll, m.ll)) > 120;   // a step back the way we came: a zigzag, avoid it
         const gg = g.get(curId) + distanceM(info.ll, m.ll) + STEP_COST_M + (back ? TURN_BACK_M : 0);
-        if (gg < (g.has(id) ? g.get(id) : Infinity)) { g.set(id, gg); from.set(id, curId); open.push({ id, f: gg + 1.6 * distanceM(m.ll, target) }); }
+        if (gg < (g.has(id) ? g.get(id) : Infinity)) { g.set(id, gg); from.set(id, curId); open.push({ id, f: gg + PLAN_H * distanceM(m.ll, target) }); }
       });
       if (!ROUTE || ROUTE.id !== routeId) return null;
     }
