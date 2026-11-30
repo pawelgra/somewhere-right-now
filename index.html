@@ -81,12 +81,24 @@ body.cinema .panel { align-self: center; }
 .veil input { min-width: 0; width: min(340px, 100%); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--night); color: var(--fog); font: 400 13px/1.2 var(--font-data); }
 
 /* Under the street: what you see, and when the photo was taken */
-.street-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
-.street-meta .here { color: var(--fog); font-weight: 500; }
-.date { font: 400 12px/1.3 var(--font-data); }
-.date[data-old="true"] { color: var(--sodium); }
+/* Under the street: city, country as a tag, the street itself quieter. */
+.street-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
+.here-city { font: 500 18px/1.2 var(--font-display); color: var(--fog); letter-spacing: -0.01em; }
+.street-meta .here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.country { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze);
+  border: 1px solid #3a4656; border-radius: 999px; padding: 3px 7px 2px; white-space: nowrap; }
+/* When the street photo was taken: a quiet note in the corner of the picture. */
+.photo-date { position: absolute; top: 28px; right: 10px; z-index: 4; padding: 5px 9px; border-radius: 999px; background: rgba(11,14,19,.55); color: rgba(255,255,255,.82);
+  font: 400 11px/1.2 var(--font-data); pointer-events: none; backdrop-filter: blur(4px); max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.walkbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.walkbar { position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+/* One round play/pause, then two quiet buttons. */
+.walkbar #walkBtn { width: 52px; height: 52px; padding: 0; justify-content: center; flex: none; }
+.walkbar #walkBtn svg { width: 22px; height: 22px; }
+.icon-btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.icon-btn svg { width: 18px; height: 18px; flex: none; color: var(--haze); }
+.icon-btn:hover svg { color: var(--sodium); }
+@media (max-width: 420px) { .walkbar { gap: 8px; } .walkbar .ghost { padding: 10px 13px; } }
 .walk-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; border: 0; cursor: pointer; background: var(--sodium); color: #1a1206; font: 600 15px/1 var(--font-body); min-height: 44px; }
 .walk-btn svg { width: 18px; height: 18px; }
 .walk-btn:disabled { opacity: .45; cursor: default; }
@@ -160,17 +172,31 @@ body.cinema #map { height: 200px; }
 .route-stops li[data-state="next"] { color: var(--fog); font-weight: 600; }
 .route-stops li[data-state="next"]::before { border-color: var(--sodium); color: var(--sodium); }
 /* Place picker: our own list, grouped, with local time; works with the keyboard */
-.picker { position: relative; }
+.picker { position: static; }
+.picker-tabs { display: flex; gap: 4px; padding: 4px; margin: 2px 2px 4px; background: var(--night); border-radius: 10px; }
+.picker-tabs [role="tab"] { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--haze); font: 500 14px/1 var(--font-body); cursor: pointer; }
+.picker-tabs [role="tab"][aria-selected="true"] { background: #26303d; color: var(--fog); }
+.picker-tabs [role="tab"]:hover { color: var(--fog); }
 .picker-btn span { margin-left: 4px; color: var(--haze); }
-.picker-pop { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 20; width: min(360px, calc(100vw - 32px)); max-height: min(60vh, 460px); overflow: auto;
+.picker-pop { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 20; width: min(360px, calc(100vw - 32px)); max-height: min(60vh, 460px); display: flex; flex-direction: column; overflow: hidden;
   background: var(--dusk); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 6px; }
 .picker-intro { margin: 4px 10px 6px; font-size: 13px; line-height: 1.45; color: var(--haze); }
-.picker-list { list-style: none; margin: 0; padding: 0; outline: none; }
+.picker-pop[hidden] { display: none; }
+.picker-list { list-style: none; margin: 0; padding: 0; outline: none; overflow: auto; flex: 1; min-height: 0; }
 .picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sodium); padding: 12px 10px 6px; }
 .picker-list [role="option"] { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
 .picker-list [role="option"] small { font: 400 12px/1.2 var(--font-data); color: var(--haze); white-space: nowrap; }
 .picker-list [role="option"][aria-selected="true"], .picker-list [role="option"]:hover { background: #26303d; }
 .picker-list [role="option"][data-current="true"] { color: var(--sodium); }
+/* City first, country as a quiet tag beside it; a walk's route on a second line. */
+.picker-list .opt-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.picker-list .opt-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.picker-list .opt-city { font-weight: 500; }
+.picker-list .country { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze);
+  border: 1px solid #3a4656; border-radius: 999px; padding: 3px 7px 2px; white-space: nowrap; }
+.picker-list [role="option"][data-current="true"] .country { color: var(--sodium); border-color: rgba(244,184,96,.45); }
+.picker-list .opt-route { font-size: 13px; line-height: 1.35; color: var(--haze); }
+.picker-list [role="option"] small.opt-time { align-self: center; }
 /* Other walks: a row of cards under the street, and a list of every city */
 .elsewhere { margin-top: 14px; display: grid; gap: 8px; }
 .elsewhere-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -252,6 +278,7 @@ body.cinema #map { height: 200px; }
         <div class="hud" id="stopLabel" aria-hidden="true" hidden></div>
         <div class="stop-tip" id="stopTip" role="tooltip" hidden></div>
         <div class="hud" id="hud" aria-hidden="true" hidden></div>
+        <span class="photo-date" id="date" data-old="false">Street photo: —</span>
         <section class="upnext" id="upnext" aria-label="Up next" hidden>
           <p class="lbl">Up next</p>
           <b id="unTitle"></b><small id="unCity"></small>
@@ -277,22 +304,31 @@ body.cinema #map { height: 200px; }
       </div>
 
       <div class="street-meta">
-        <span class="here" id="here">Lisbon</span>
-        <span class="date" id="date" data-old="false">Street photo: —</span>
+        <span class="here-city" id="hereCity">Lisbon</span>
+        <span class="country" id="hereCountry">Portugal</span>
+        <span class="here" id="here"></span>
       </div>
 
       <div class="walkbar">
         <button class="walk-btn" id="walkBtn" type="button" disabled aria-keyshortcuts="Space">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path id="walkIcon" fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-          <span id="walkLabel">Start the walk</span>
+          <span class="sr-only" id="walkLabel">Start the walk</span>
         </button>
         <button class="ghost" id="camBtn" type="button" aria-pressed="false" hidden>Live camera</button>
-        <button class="ghost" id="elsewhereBtn" type="button">Take me on another walk</button>
-        <button class="ghost" id="toWalkBtn" type="button" hidden>Take me on a walk</button>
+        <button class="ghost icon-btn" id="elsewhereBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1 1.6 2.3 2.6 4.3 2.6H20M17 4l3 3-3 3M4 17h3.5c1.2 0 2.1-.4 2.9-1.1M14.1 8.1C14.9 7.4 15.8 7 17 7h3M17 14l3 3-3 3"/></svg>
+          <span id="elsewhereLabel">Another walk</span>
+        </button>
         <div class="picker" id="picker">
-          <button class="ghost picker-btn" id="walkPickBtn" data-mode="walk" type="button" title="Guided 10-minute walks" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a walk <span aria-hidden="true">▾</span></button>
-          <button class="ghost picker-btn" id="placePickBtn" data-mode="place" type="button" title="Wander a city, no route, no clock" aria-haspopup="listbox" aria-expanded="false" aria-controls="pickerList">Choose a place <span aria-hidden="true">▾</span></button>
-          <div class="picker-pop" id="pickerPop" hidden>
+          <button class="ghost icon-btn" id="browseBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="pickerPop">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h9"/></svg>
+            <span>Browse</span>
+          </button>
+          <div class="picker-pop" id="pickerPop" role="dialog" aria-label="Browse walks and places" hidden>
+            <div class="picker-tabs" role="tablist" aria-label="Browse">
+              <button type="button" role="tab" id="tabWalk" data-mode="walk" aria-controls="pickerList" aria-selected="true">Walks</button>
+              <button type="button" role="tab" id="tabPlace" data-mode="place" aria-controls="pickerList" aria-selected="false" tabindex="-1">Places</button>
+            </div>
             <p class="picker-intro" id="pickerIntro"></p>
             <ul class="picker-list" id="pickerList" role="listbox" aria-label="Walks" tabindex="-1"></ul>
           </div>
@@ -427,6 +463,14 @@ const CITIES = [
       { name: "Floriańska", lat: 50.06355, lng: 19.93886, heading: 180 },
       { name: "Kazimierz", lat: 50.05181, lng: 19.94742, heading: 0 },
       { name: "Grodzka", lat: 50.05806, lng: 19.93805, heading: 180 } ] },
+  { id: "gliwice", city: "Gliwice", country: "Poland", tz: "Europe/Warsaw", lat: 50.2940, lon: 18.6656,
+    radio: [
+      { name: "Radio Imperium", about: "Local radio, broadcast from Gliwice", url: "https://stream.radioimperium.pl:8443/stream" },
+      { name: "Radio Katowice", about: "Regional public radio (Polskie Radio), from Katowice, 25 km away", url: "https://stream4.nadaje.com:9213/radiokatowice" } ],
+    starts: [
+      { name: "Rynek", lat: 50.29382, lng: 18.66559, heading: 0 },
+      { name: "Zwycięstwa", lat: 50.29616, lng: 18.66996, heading: 60 },
+      { name: "Plac Wszystkich Świętych", lat: 50.29497, lng: 18.66346, heading: 120 } ] },
   { id: "naples", city: "Naples", country: "Italy", tz: "Europe/Rome", lat: 40.8518, lon: 14.2681,
     radio: [
       { name: "Radio Kiss Kiss", about: "Broadcast from Naples", url: "https://kk.fluidstream.eu/KissKiss1.mp3" },
@@ -625,6 +669,14 @@ const ROUTES = [
     { name: "Cloth Hall", wiki: "Sukiennice", lat: 50.06170, lng: 19.93730 },
     { name: "Grodzka Street", wiki: "Grodzka Street, Kraków", lat: 50.05800, lng: 19.93780 },
     { name: "Wawel", wiki: "Wawel Castle", lat: 50.05450, lng: 19.93650 } ] },
+  { id: "gliwice-oldtown", about: "From a theatre left as a ruin since 1945, past an industrialist’s villa and a Gothic church tower, through the square old-town market to the castle that never was one, ending at the cathedral.", city: "gliwice", title: "Victoria Theatre ruins → Cathedral", stops: [
+    { name: "Victoria Theatre ruins", wiki: "pl:Ruiny Teatru Miejskiego w Gliwicach", lat: 50.29683, lng: 18.67250 },
+    { lat: 50.29616, lng: 18.66996 },
+    { name: "Villa Caro", wiki: "pl:Willa Caro", lat: 50.29517, lng: 18.66709 },
+    { name: "All Saints' Church", wiki: "pl:Kościół Wszystkich Świętych w Gliwicach", lat: 50.29497, lng: 18.66346 },
+    { name: "Market Square", wiki: "pl:Rynek w Gliwicach", lat: 50.29382, lng: 18.66559 },
+    { name: "Piast Castle", wiki: "Gliwice Castle", lat: 50.29264, lng: 18.66560 },
+    { name: "Gliwice Cathedral", wiki: "Gliwice Cathedral", lat: 50.29132, lng: 18.66562 } ] },
   { id: "edinburgh-mile", about: "Down the Royal Mile from the castle on its rock, past St Giles’ and the narrow closes, to the old burgh of Canongate.", city: "edinburgh", title: "Castle → Canongate", stops: [
     { name: "Edinburgh Castle", wiki: "Edinburgh Castle", lat: 55.94900, lng: -3.19600 },
     { name: "The Hub", wiki: "The Hub (Edinburgh)", lat: 55.94880, lng: -3.19450 },
@@ -815,7 +867,8 @@ function applyCity() {
   $("routeAbout").hidden = !ROUTE;
   if (ROUTE) $("routeAbout").textContent = (ROUTE.story && ROUTE.story.intro) || ROUTE.about || "";
   renderStopLine();
-  $("here").textContent = WALK.start.name + ", " + WALK.city;
+  $("hereCity").textContent = WALK.city; $("hereCountry").textContent = WALK.country;
+  $("here").textContent = WALK.start.name;
   $("stationName").textContent = WALK.radio[0].name; $("stationAbout").textContent = WALK.radio[0].about;
   $("radioStatus").textContent = "Press play to hear " + WALK.city + " right now.";
   $("radioCredit").textContent = "Radio: " + WALK.radio.map((r) => r.name).join(" / ") + ", live.";
@@ -832,10 +885,7 @@ function applyCity() {
   $("camCredit").textContent = cams.length ? "Live camera: " + cams.map((c) => c.about).join(" / ") + ", via YouTube." : "";
   $("caption").hidden = true;
   // Walks come first. Each mode's "take me" button draws only from its own kind: walks or places.
-  $("elsewhereBtn").textContent = ROUTE ? "Take me on another walk" : "Take me somewhere else";
-  $("toWalkBtn").hidden = !!ROUTE;
-  $("placePickBtn").classList.toggle("quiet", !!ROUTE);
-  $("walkPickBtn").classList.toggle("quiet", !ROUTE);
+  $("elsewhereLabel").textContent = ROUTE ? "Another walk" : "Somewhere else";
 }
 if (new URLSearchParams(location.search).has("debug")) $("debug").hidden = false;   // test counters only with ?debug
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1072,7 +1122,9 @@ function showTip(dot, i) {
   const st = ROUTE.stops[i], tip = $("stopTip"), t = st.wiki && stopText[st.wiki];
   tip.innerHTML = "<b></b><span></span><small></small>";
   tip.children[0].textContent = st.name;
-  tip.children[1].textContent = t && t.text ? (t.text.length > 160 ? t.text.slice(0, 160).replace(/\s+\S*$/, "") + "…" : t.text) : "";
+  const story = ROUTE.story && ROUTE.story.stops[ROUTE.stops.filter((x) => x.name).indexOf(st)];
+  const about = (t && t.text) || (story ? story.split(/(?<=[.!?])\s/)[0] : "");
+  tip.children[1].textContent = about.length > 160 ? about.slice(0, 160).replace(/\s+\S*$/, "") + "…" : about;
   const stt = stopState(i);
   tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : "Click to walk on here";
   tip.dataset.for = String(i); tip.hidden = false;
@@ -1271,12 +1323,16 @@ function step() {
 
 /* ===================== Walking a route: from stop to stop ===================== */
 const stopText = {};
+/* "pl:Title" points to the Polish Wikipedia (for places without an English article); a plain title means English. */
+function wikiRef(w) { const m = /^([a-z]{2,3}):(.+)$/.exec(w); return m ? { lang: m[1], title: m[2] } : { lang: "en", title: w }; }
 async function loadStopText(stop) {
   if (!stop.wiki || stopText[stop.wiki] !== undefined) return;
   stopText[stop.wiki] = null;
   try {
-    const s = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(stop.wiki.replace(/ /g, "_"))).then((r) => r.json());
-    if (s && s.extract && s.type === "standard") stopText[stop.wiki] = { text: shortText(s.extract), url: s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page };
+    const w = wikiRef(stop.wiki);
+    const s = await fetch("https://" + w.lang + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(w.title.replace(/ /g, "_"))).then((r) => r.json());
+    // A non-English article gives only the "read more" link: the text on screen stays in English.
+    if (s && s.extract && s.type === "standard") stopText[stop.wiki] = { text: w.lang === "en" ? shortText(s.extract) : "", url: s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page };
   } catch (e) {}
 }
 /* Wandering: a small note about a place we pass. It goes away by itself. */
@@ -1607,7 +1663,6 @@ function goToCity(id, route, opts = {}) {
   if (!opts.auto) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
 }
 $("elsewhereBtn").addEventListener("click", () => ROUTE ? goToCity(null, pickRoute(ROUTE.city)) : goToCity(null));
-$("toWalkBtn").addEventListener("click", () => goToCity(null, pickRoute(null)));
 $("entryWalk").addEventListener("click", () => goToCity(null, ROUTE || pickRoute(null)));
 $("entryPlace").addEventListener("click", () => goToCity(null));
 
@@ -1618,7 +1673,8 @@ async function cityThumb(c) {
   if (c.id in thumbs) return thumbs[c.id];
   thumbs[c.id] = null;
   try {
-    const s = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(WIKI_TITLE[c.id] || c.city.replace(/ /g, "_"))).then((r) => r.json());
+    const w = wikiRef(WIKI_TITLE[c.id] || c.city);
+    const s = await fetch("https://" + w.lang + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(w.title.replace(/ /g, "_"))).then((r) => r.json());
     thumbs[c.id] = (s.thumbnail && s.thumbnail.source) || null;
   } catch (e) {}
   return thumbs[c.id];
@@ -1651,28 +1707,38 @@ function renderCards() {
   }
 }
 setInterval(() => document.querySelectorAll(".card").forEach((b) => { b.querySelector(".clock").textContent = localTime(b.dataset.tz); }), 30000);
-/* Place picker: walks first, then cities by continent, each with its local time. Keyboard: arrows, Home/End, Enter, Esc. */
+/* Pickers: walks or cities, both by continent, each with its local time. Keyboard: arrows, Home/End, Enter, Esc. */
 const CONTINENT = (tz) => /^Europe|Atlantic\/Reykjavik|Asia\/Tbilisi/.test(tz) ? "Europe" : /^Asia/.test(tz) ? "Asia" : /^America/.test(tz) ? "Americas" : /^Africa/.test(tz) ? "Africa" : "Oceania";
 let pickIdx = -1, pickMode = "walk";
 function buildPicker() {
   const ul = $("pickerList"); ul.innerHTML = "";
-  const add = (label, sub, act, current) => {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+  // One option: city, then the country as a tag, optionally the walk's route underneath, local time on the right.
+  const add = (c, route, act, current) => {
     const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = "opt-" + ul.children.length; li.setAttribute("aria-selected", "false");
     li.dataset.current = String(!!current);
-    li.innerHTML = "<span></span><small></small>"; li.firstChild.textContent = label; li.lastChild.textContent = sub;
+    const main = el("span", "opt-main"), head = el("span", "opt-head");
+    head.append(el("span", "opt-city", c.city), el("span", "country", c.country));
+    main.appendChild(head);
+    if (route) main.appendChild(el("span", "opt-route", route));
+    li.append(main, el("small", "opt-time", localTime(c.tz)));
     li.addEventListener("click", () => { closePicker(); act(); });
     ul.appendChild(li);
   };
   const grp = (t) => { const li = document.createElement("li"); li.className = "grp"; li.setAttribute("role", "presentation"); li.textContent = t; ul.appendChild(li); };
-  if (pickMode === "walk") {
-  grp("10-minute walks");
-  ROUTES.forEach((r) => { const c = r.cityObj(); add(c.city + ": " + r.title, localTime(c.tz), () => goToCity(null, r), ROUTE && ROUTE.id === r.id); });
-  return; }
+  // Both lists: grouped by continent, cities A–Z.
   ["Europe", "Americas", "Asia", "Africa", "Oceania"].forEach((k) => {
-    const list = CITIES.filter((c) => CONTINENT(c.tz) === k).sort((a, b) => a.city.localeCompare(b.city));
-    if (!list.length) return;
-    grp(k);
-    list.forEach((c) => add(c.city + ", " + c.country, localTime(c.tz), () => goToCity(c.id), !ROUTE && WALK.id === c.id));
+    if (pickMode === "walk") {
+      const list = ROUTES.filter((r) => CONTINENT(r.cityObj().tz) === k).sort((a, b) => a.cityObj().city.localeCompare(b.cityObj().city) || a.title.localeCompare(b.title));
+      if (!list.length) return;
+      grp(k);
+      list.forEach((r) => add(r.cityObj(), r.title, () => goToCity(null, r), ROUTE && ROUTE.id === r.id));
+    } else {
+      const list = CITIES.filter((c) => CONTINENT(c.tz) === k).sort((a, b) => a.city.localeCompare(b.city));
+      if (!list.length) return;
+      grp(k);
+      list.forEach((c) => add(c, null, () => goToCity(c.id), !ROUTE && WALK.id === c.id));
+    }
   });
 }
 const pickOpts = () => [...$("pickerList").querySelectorAll('[role="option"]')];
@@ -1683,9 +1749,10 @@ function setPick(i) {
   $("pickerList").setAttribute("aria-activedescendant", o[pickIdx].id);
   o[pickIdx].scrollIntoView({ block: "nearest" });
 }
-const pickBtn = () => $(pickMode === "walk" ? "walkPickBtn" : "placePickBtn");
+const pickBtn = () => $("browseBtn");
 function openPicker(mode) {
-  closePicker(); pickMode = mode;
+  pickMode = mode;
+  ["tabWalk", "tabPlace"].forEach((id) => { const on = $(id).dataset.mode === mode; $(id).setAttribute("aria-selected", String(on)); $(id).tabIndex = on ? 0 : -1; });
   $("pickerList").setAttribute("aria-label", mode === "walk" ? "Walks" : "Places");
   $("pickerIntro").textContent = mode === "walk"
     ? "A guided 10-minute walk from A to B. At each stop the guide tells you what you are looking at."
@@ -1694,11 +1761,19 @@ function openPicker(mode) {
   const cur = pickOpts().findIndex((li) => li.dataset.current === "true");
   setPick(cur >= 0 ? cur : 0); $("pickerList").focus();
 }
-function closePicker(refocus) { $("pickerPop").hidden = true; ["walkPickBtn", "placePickBtn"].forEach((id) => $(id).setAttribute("aria-expanded", "false")); if (refocus) pickBtn().focus(); }
-["walkPickBtn", "placePickBtn"].forEach((id) => $(id).addEventListener("click", () => { const m = $(id).dataset.mode; (!$("pickerPop").hidden && pickMode === m) ? closePicker() : openPicker(m); }));
+function closePicker(refocus) { $("pickerPop").hidden = true; $("browseBtn").setAttribute("aria-expanded", "false"); if (refocus) pickBtn().focus(); }
+/* Browse: one button, two tabs. Walks first. Left/Right switches the tab from the list too. */
+$("browseBtn").addEventListener("click", () => $("pickerPop").hidden ? openPicker("walk") : closePicker());
+["tabWalk", "tabPlace"].forEach((id) => $(id).addEventListener("click", () => openPicker($(id).dataset.mode)));
+$("pickerPop").querySelector(".picker-tabs").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { openPicker(pickMode === "walk" ? "place" : "walk"); $(pickMode === "walk" ? "tabWalk" : "tabPlace").focus(); e.preventDefault(); }
+  else if (e.key === "Escape") { closePicker(true); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { $("pickerList").focus(); e.preventDefault(); }
+});
 $("pickerList").addEventListener("keydown", (e) => {
   const k = e.key;
   if (k === "ArrowDown") setPick(pickIdx + 1); else if (k === "ArrowUp") setPick(pickIdx - 1);
+  else if (k === "ArrowLeft" || k === "ArrowRight") openPicker(pickMode === "walk" ? "place" : "walk");
   else if (k === "Home") setPick(0); else if (k === "End") setPick(pickOpts().length - 1);
   else if (k === "Enter" || k === " ") { const o = pickOpts()[pickIdx]; if (o) o.click(); }
   else if (k === "Escape" || k === "Tab") { closePicker(k === "Escape"); if (k === "Tab") return; }
@@ -1764,6 +1839,8 @@ function dailyCount(add) {
   try { const v = JSON.parse(localStorage.getItem("srn-walk-month") || "{}"); m = v.month === month ? v.n : 0; m += add; localStorage.setItem("srn-walk-month", JSON.stringify({ month, n: m })); } catch (e) {}
   return m >= MONTHLY_WALK_CAP ? Math.max(n, DAILY_WALK_CAP) : n;
 }
+/* Google describes a photo as "street, city, region": keep only the street (the city is already shown). */
+function streetOnly(d) { const first = String(d).split(",")[0].trim(); return first && first !== WALK.city && !/^(Województwo|Province|State)\b/i.test(first) ? first : ""; }
 function onPanoChanged(p) {
   bump("pano");
   const id = p.getPano(), req = ++dateReq;
@@ -1775,7 +1852,7 @@ function onPanoChanged(p) {
     const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(y, (m || 1) - 1, 1));
     $("date").textContent = "Street photo: " + label + " · not live";
     $("date").dataset.old = String(new Date().getFullYear() - y >= OLD_PHOTO_YEARS);
-    if (data.location && data.location.description) { streetName = data.location.description; renderHud(); if ($("caption").hidden) $("here").textContent = streetName; }
+    if (data.location && data.location.description) { streetName = streetOnly(data.location.description); renderHud(); if ($("caption").hidden) $("here").textContent = streetName; }
   });
 }
 
