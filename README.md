@@ -10,12 +10,14 @@ Spacer jest trybem głównym. Pierwszy ekran daje dwa wejścia: „Take me on a 
 
 Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” losuje tylko trasy (najpierw niewidziane, z innego miasta), w snuciu się „Take me somewhere else” losuje tylko miejsca.
 
+**Pasek pod ulicą (30.11):** okrągły play/pauza, przycisk losowania („Another walk” w spacerze, „Somewhere else” w snuciu się) i jeden „Browse”. Browse otwiera panel z zakładkami Walks (domyślna) i Places; obie listy są podzielone na kontynenty, miasto jest pierwsze, a kraj to mała etykieta obok. Pod obrazem: miasto, etykieta kraju i sama ulica (bez województwa). Data zdjęcia jest w rogu obrazu.
+
 1. **Choose a walk – 10-minute walks (wycieczka zorganizowana).** Trasa od A do B, około 10 minut, kilka przystanków.
    - Karta startowa: czas, liczba przystanków, 2 zdania zapowiedzi.
    - Na każdym przystanku: postój, powolne rozejrzenie się dookoła i 2–3 zdania przewodnika (ostatnie zapowiada następny przystanek). Pisany tekst, bez lektora, bo gra radio.
    - Na końcu: finał i propozycja kolejnej trasy.
    - Między przystankami szybszy krok. Kliknięcie przystanku na timeline: szybki marsz do niego (bez teleportu).
-   - Jeden timeline: na górze obrazu cienki pasek postępu z kropką na każdy przystanek (wg odległości na trasie). Kropki to przyciski (nazwa po najechaniu, z klawiatury lub po pierwszym dotknięciu; klik przystanku przed nami = szybkie dojście). Przy pasku i w panelu: „Stop 2 of 4 · nazwa” albo „Next: …”. Pasek pokazuje prawdę: przystanek jest „tu”, dopiero gdy faktycznie do niego doszliśmy, „odwiedzony” po odejściu, a przystanek, do którego ulice nie prowadzą, jest oznaczony jako pominięty.
+   - Jeden timeline: na górze obrazu cienki pasek postępu z kropką na każdy przystanek (wg odległości na trasie). Kropki tylko informują (nazwa i opis po najechaniu, z klawiatury lub po dotknięciu); kliknięcie nigdzie nie przenosi (od 30.11, przeskok nie działał). Przy pasku i w panelu: „Stop 2 of 4 · nazwa” albo „Next: …”. Pasek pokazuje prawdę: przystanek jest „tu”, dopiero gdy faktycznie do niego doszliśmy, „odwiedzony” po odejściu, a przystanek, do którego ulice nie prowadzą, jest oznaczony jako pominięty.
    - Forma TV: w drodze do ostatniego przystanku w górnym rogu obrazu pojawia się „Up next” (kolejny spacer). Po finale rusza odliczanie 25 s z „Go now” i „Stay here” (także przeciągnięcie widoku zatrzymuje odliczanie; przy ukrytej karcie odliczanie czeka). Potem obraz i radio łagodnie gasną, a nowe miasto wchodzi z własnym radiem. Jeśli radio było wyłączone, zostaje wyłączone.
    - Cała trasa jest planowana z góry, gdy czytasz kartę startową: każdy odcinek to przeszukanie połączeń między zdjęciami Google, a kolejny odcinek liczy się od końca poprzedniego. Spacer idzie wyłącznie po tej trasie, bez zgadywania.
    - Odcinek kończy się tam, skąd przystanek widać (do ~35 m), a jeśli następny odcinek zaczynałby się od zawracania, przystanek jest „na rogu”; nie ma wchodzenia w boczną uliczkę i wracania.
