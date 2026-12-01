@@ -59,6 +59,9 @@ body.cinema .panel { align-self: center; }
 .ghost { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 10px 16px; min-height: 44px; font: 500 14px/1 var(--font-body); cursor: pointer; }
 .ghost:hover { border-color: var(--sodium); }
 #street { position: absolute; inset: 0; }
+.check-box { position: absolute; z-index: 40; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 999px; background: rgba(11,14,19,.86); color: var(--fog); font: 13px/1.3 var(--font-body); max-width: calc(100% - 24px); }
+.check-box button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+.check-box button:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
 /* Optional live camera: a small window in the top-right corner (Google's logo and credits stay visible at the bottom) */
 .cam { position: absolute; top: 24px; right: 12px; width: min(34%, 360px); min-width: 220px; border-radius: 10px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,.25); box-shadow: 0 8px 30px rgba(0,0,0,.5); z-index: 3; display: flex; flex-direction: column; }
 .cam:not([hidden]) { display: flex; }
@@ -245,7 +248,9 @@ body.cinema #map { height: 200px; }
 .trackbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--sodium); transition: width 1.4s linear; }
 .trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); cursor: default; pointer-events: auto; }
 .trackbar .dot::before { content: ""; position: absolute; inset: -9px; }  /* 26px hit area for fingers */
-.trackbar .dot:hover, .trackbar .dot:focus-visible { border-color: var(--sodium); outline-offset: 4px; }
+.trackbar .dot:not(.go) { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 1.5px; border-color: rgba(255,255,255,.55); }  /* information only: small and quiet */
+.trackbar .dot.go { cursor: pointer; transition: transform .15s ease; }
+.trackbar .dot.go:hover, .trackbar .dot.go:focus-visible { border-color: var(--sodium); transform: scale(1.35); outline-offset: 4px; }
 .trackbar .dot[data-state="next"] { border-color: var(--sodium); }
 .frame .stop-tip { z-index: 8; }
 .frame #stopLabel { left: 60px; max-width: calc(100% - 76px); }
@@ -766,13 +771,13 @@ const ROUTES = [
     { name: "Grodzka Street", wiki: "Grodzka Street, Kraków", lat: 50.05800, lng: 19.93780 },
     { name: "Wawel", wiki: "Wawel Castle", lat: 50.05450, lng: 19.93650 } ] },
   { id: "gliwice-oldtown", isNew: true, about: "From a theatre left as a ruin since 1945, past an industrialist’s villa and a Gothic church tower, through the square old-town market to the castle that never was one, ending at the cathedral.", city: "gliwice", title: "Victoria Theatre ruins → Cathedral", stops: [
-    { name: "Victoria Theatre ruins", wiki: "pl:Ruiny Teatru Miejskiego w Gliwicach", lat: 50.29683, lng: 18.67250 },
+    { name: "Victoria Theatre ruins", wiki: "pl:Ruiny Teatru Miejskiego w Gliwicach", lat: 50.29683, lng: 18.67250, view: { pano: "f_QlB67Vf5R6kLdXJK6tHQ", heading: 245, pitch: 8 } },
     { lat: 50.29616, lng: 18.66996 },
-    { name: "Villa Caro", wiki: "pl:Willa Caro", lat: 50.29517, lng: 18.66709 },
-    { name: "All Saints' Church", wiki: "pl:Kościół Wszystkich Świętych w Gliwicach", lat: 50.29497, lng: 18.66346 },
-    { name: "Market Square", wiki: "pl:Rynek w Gliwicach", lat: 50.29382, lng: 18.66559 },
-    { name: "Piast Castle", wiki: "Gliwice Castle", lat: 50.29264, lng: 18.66560 },
-    { name: "Gliwice Cathedral", wiki: "Gliwice Cathedral", lat: 50.29132, lng: 18.66562 } ] },
+    { name: "Villa Caro", wiki: "pl:Willa Caro", lat: 50.29517, lng: 18.66709, view: { pano: "eMmbLljU8UcpUaUim5DlUQ", heading: 48, pitch: 6 } },
+    { name: "All Saints' Church", wiki: "pl:Kościół Wszystkich Świętych w Gliwicach", lat: 50.29497, lng: 18.66346, view: { pano: "H77zmn6TPyY0MYpkGqcfvw", heading: 342, pitch: 18 } },
+    { name: "Market Square", wiki: "pl:Rynek w Gliwicach", lat: 50.29382, lng: 18.66559, view: { pano: "dT20dT_Vot1r-sL1ThnvKw", heading: 358, pitch: 12 } },
+    { name: "Piast Castle", wiki: "Gliwice Castle", lat: 50.29264, lng: 18.66560, view: { pano: "8D5Bt4G4o9D3RHeYX-48Hw", heading: 175, pitch: 8 } },
+    { name: "Gliwice Cathedral", wiki: "Gliwice Cathedral", lat: 50.29132, lng: 18.66562, view: { pano: "ZsuCtwHSQ8Y8B-zygvXTZA", heading: 168, pitch: 16 } } ] },
   { id: "edinburgh-mile", about: "Down the Royal Mile from the castle on its rock, past St Giles’ and the narrow closes, to the old burgh of Canongate.", city: "edinburgh", title: "Castle → Canongate", stops: [
     { name: "Edinburgh Castle", wiki: "Edinburgh Castle", lat: 55.94900, lng: -3.19600 },
     { name: "The Hub", wiki: "The Hub (Edinburgh)", lat: 55.94880, lng: -3.19450 },
@@ -1221,8 +1226,11 @@ function renderBar() {
     rail.querySelectorAll(".dot").forEach((d) => d.remove());
     st.forEach((s, i) => {
       if (!s.name) return;
+      // A stop with a checked viewpoint: the dot is a button, a click takes you there. Without one the dot only
+      // informs (hover / focus / tap shows what the stop is), and it doesn't look like a button.
       const d = document.createElement("button"); d.type = "button"; d.className = "dot"; d.dataset.i = i;
-      d.addEventListener("click", () => showTip(d, i));   // the line only informs: a tap shows what the stop is, nothing jumps
+      if (s.view) { d.classList.add("go"); d.addEventListener("click", () => teleportTo(i)); }
+      else d.addEventListener("click", () => showTip(d, i));
       d.addEventListener("mouseenter", () => showTip(d, i)); d.addEventListener("mouseleave", hideTip);
       d.addEventListener("focus", () => showTip(d, i)); d.addEventListener("blur", hideTip);
       rail.appendChild(d);
@@ -1232,7 +1240,7 @@ function renderBar() {
   rail.querySelectorAll(".dot").forEach((d, k) => {
     const i = Number(d.dataset.i), stt = i === nextI ? "next" : stopState(i);
     d.style.left = (100 * cum[i] / total) + "%"; d.dataset.state = stt;
-    d.setAttribute("aria-label", "Stop " + (k + 1) + " of " + named + ": " + st[i].name + (stt === "here" ? ", you are here" : stt === "done" ? ", visited" : stt === "missed" ? ", skipped" : stt === "next" ? ", walking there now" : ", ahead"));
+    d.setAttribute("aria-label", "Stop " + (k + 1) + " of " + named + ": " + st[i].name + (stt === "here" ? ", you are here" : stt === "done" ? ", visited" : stt === "missed" ? ", skipped" : stt === "next" ? ", walking there now" : ", ahead") + (st[i].view && stt !== "here" ? ". Go there" : ""));
     if (stt === "here") d.setAttribute("aria-current", "location"); else if (stt === "next") d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
   });
   let done;
@@ -1267,14 +1275,42 @@ function showTip(dot, i) {
   const about = (t && t.text) || (story ? story.split(/(?<=[.!?])\s/)[0] : "");
   tip.children[1].textContent = about.length > 160 ? about.slice(0, 160).replace(/\s+\S*$/, "") + "…" : about;
   const stt = stopState(i);
-  tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : stt === "next" ? "Walking there now" : "";
+  tip.children[2].textContent = stt === "here" ? "You are here" : st.view ? "Click to go there" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : stt === "next" ? "Walking there now" : "";
   tip.dataset.for = String(i); tip.hidden = false; $("date").classList.add("away");
   const box = $("stopTip").parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
   const w = tip.offsetWidth, x = Math.max(8, Math.min(box.width - w - 8, r.left - box.left + r.width / 2 - w / 2));
   tip.style.left = x + "px"; tip.style.top = (r.bottom - box.top + 6) + "px";
 }
 function hideTip() { const t = $("stopTip"); if (t) { t.hidden = true; t.dataset.for = ""; } $("date").classList.remove("away"); }
-/* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. */
+/* Click a stop's dot (only stops with a checked viewpoint): a short dip to dark, and we stand at that stop's
+   viewpoint looking at the place, with its story. The walk then goes on from there to the next stop. */
+let teleTok = 0;
+function teleportTo(i) {
+  const stop = ROUTE && ROUTE.stops[i];
+  if (!stop || !stop.view || !pano || entryPending || i === atStop) return;
+  hideTip();
+  const tok = ++teleTok, black = $("blackout");
+  clearTimeout(tick); cancelAnimationFrame(turnAnim); cancelCountdown();
+  if (titleOn) { closeTitleCard(true); introShown = true; quietRadio = false; if (!audio.paused) fadeVolume(userVol(), reduceMotion ? 0 : 2500); }
+  introShown = true; ended = false;
+  const dip = reduceMotion ? 0 : TELEPORT_DIP_MS;
+  black.style.transition = "opacity " + dip + "ms ease"; black.dataset.on = "true";
+  setTimeout(() => {
+    if (tok !== teleTok || !ROUTE || ROUTE.stops[i] !== stop) return;
+    cameFrom = null; cutTo(stop.view.pano); pano.setPov({ heading: stop.view.heading, pitch: stop.view.pitch || 0 });
+    for (const m of [...missed]) if (m >= i) missed.delete(m);
+    wpIndex = i + 1; atStop = i; ffTo = -1; legBest = 0; wpBest = Infinity; wpStall = 0; hops = 0; planWait = 0; replans = 0; offSteps = 0;
+    renderProgress(); mapStops();
+    if (wpIndex < ROUTE.stops.length) planAhead(wpIndex, stop.view.pano);   // the walk goes on from here
+    setTimeout(() => { if (tok === teleTok) { black.dataset.on = "false"; setTimeout(() => { black.style.transition = ""; }, dip + 50); } }, reduceMotion ? 0 : 450);
+    if (!walking) { if (!wantRadio && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); } }
+    showStop(stop, stop);
+    setWalkUI(true, "Stop " + ROUTE.stops.filter((s, j) => s.name && j <= i).length + " of " + ROUTE.stops.filter((s) => s.name).length);
+    const ms = ROUTE.lookMs; lookAtStop(stop.view, ms); schedule(ms + 900);
+  }, dip);
+}
+const TELEPORT_DIP_MS = 450;
+/* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. (Unused.) */
 function fastForward(i) {
   if (!ROUTE || i < wpIndex || i === atStop) return;
   ffTo = i; cancelAnimationFrame(turnAnim); $("caption").hidden = true;
@@ -1307,6 +1343,37 @@ function lookAround(ms) {
   };
   turnAnim = requestAnimationFrame(frame);
 }
+/* At a stop with a checked viewpoint: turn to the place and look at it, glance a little left and right
+   like a person taking it in, and come back to it. With reduced motion: just face it. */
+function lookAtStop(view, ms) {
+  cancelAnimationFrame(turnAnim);
+  const P = view.pitch || 0, H = view.heading;
+  if (reduceMotion) { pano.setPov({ heading: H, pitch: P }); return; }
+  const pov = pano.getPov(), d0 = ((H - pov.heading + 540) % 360) - 180;
+  const turn = Math.min(4000, Math.max(1600, Math.abs(d0) * 22));   // a big turn takes longer
+  // [time 0..1 of the rest, heading offset from the place]: look, glance left, look, glance right, look
+  const keys = [[0, 0], [0.30, 0], [0.42, -LOOK_SIDE_DEG], [0.52, -LOOK_SIDE_DEG], [0.64, 0], [0.70, 0], [0.80, LOOK_SIDE_DEG], [0.88, LOOK_SIDE_DEG], [1, 0]];
+  const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const t0 = performance.now(), rest = Math.max(1, ms - turn);
+  const frame = (t) => {
+    if (!walking) return;
+    const e = t - t0;
+    if (e < turn) {
+      const k = ease(e / turn);
+      pano.setPov({ heading: (pov.heading + d0 * k + 360) % 360, pitch: pov.pitch + (P - pov.pitch) * k });
+    } else {
+      const k = Math.min(1, (e - turn) / rest);
+      let j = 1; while (j < keys.length - 1 && keys[j][0] < k) j++;
+      const [ka, ha] = keys[j - 1], [kb, hb] = keys[j], u = ease(kb > ka ? (k - ka) / (kb - ka) : 1);
+      const off = ha + (hb - ha) * u;
+      pano.setPov({ heading: (H + off + 360) % 360, pitch: P * (1 - Math.abs(off) / (LOOK_SIDE_DEG * 2.5)) });
+      if (k >= 1) return;
+    }
+    turnAnim = requestAnimationFrame(frame);
+  };
+  turnAnim = requestAnimationFrame(frame);
+}
+const LOOK_SIDE_DEG = 38;
 function turnTo(heading, done, ms = TURN_MS) {
   cancelAnimationFrame(turnAnim);
   const pov = pano.getPov();
@@ -1586,7 +1653,11 @@ function routeStep() {
   const k = planned ? wayIndex(planned, cur, here) : -1;
   const planEnd = planned && k === planned.path.length - 1;
   // Arrived; or reached the end of the planned way, where the stop is in view (a big square: as close as the streets go).
-  if (d <= ARRIVE_M || (planEnd && d < 140) || (!planned && planWaitOver() && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)))) {
+  const vw = target.view;   // a checked viewpoint: we have arrived only when we stand on that photo
+  const arrived = vw ? cur === vw.pano || planEnd || d <= SAME_SPOT_M || (!planned && planWaitOver() && d <= ARRIVE_M)
+    : d <= ARRIVE_M || (planEnd && d < 140) || (!planned && planWaitOver() && ((wpBest < 45 && d > wpBest + 6) || (wpStall >= 5 && wpBest < 140)));
+  if (arrived) {
+    if (vw && cur !== vw.pano && d > SAME_SPOT_M && ffTo < wpIndex + 1) cutTo(vw.pano);   // not quite there: switch to the viewpoint photo
     wpBest = Infinity; wpStall = 0; hops = 0; wpIndex++; legBest = 0; planWait = 0; replans = 0; offSteps = 0;
     const passing = ffTo >= wpIndex;            // fast-forwarding past this stop
     atStop = target.name && !passing ? wpIndex - 1 : -1;   // standing here now; the line moves on only when we walk on
@@ -1597,7 +1668,9 @@ function routeStep() {
     if (target.name) {
       showStop(target, here);
       setWalkUI(true, "Stop " + ROUTE.stops.filter((s, i) => s.name && i < wpIndex).length + " of " + ROUTE.stops.filter((s) => s.name).length);
-      const ms = wpIndex === 1 ? 9000 : ROUTE.lookMs; lookAround(ms); schedule(ms + 900);
+      const ms = wpIndex === 1 ? 9000 : ROUTE.lookMs;
+      if (vw) lookAtStop(vw, ms); else lookAround(ms);
+      schedule(ms + 900);
     }
     else schedule(400);
     return;
@@ -1665,7 +1738,7 @@ function stepDirect(link) { cameFrom = pano.getPano(); bump("jump"); cutTo(link.
    - where the photos break off (a big square, a park), the plan bridges to the nearest photo further on
      instead of turning back. */
 const STEP_COST_M = 8, PLAN_H = 1.6 * (1 + STEP_COST_M / 8), TURN_BACK_M = 30,   // PLAN_H: aim as eagerly as before, now that a metre of street costs ~2 (distance + step)
-  SPUR_M = 60, SEE_M = 35, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 20, STALL_N = 60;
+  SPUR_M = 60, SEE_M = 35, VIEW_REACH_M = 120, ON_WAY_M = 12, SAME_SPOT_M = 3, BRIDGES = 3, PLAN_WAIT_STEPS = 20, STALL_N = 60;
 let plans = {}, planWait = 0, chainTok = null, replans = 0, offSteps = 0;
 const inflight = new Map(), planCache = new Map();
 const planWaitOver = () => planWait >= PLAN_WAIT_STEPS;
@@ -1703,8 +1776,10 @@ function bridgeFrom(from, target) {
 }
 async function planLeg(i, startId) {
   if (!ROUTE || !sv || !ROUTE.stops[i] || !startId) return null;
-  const routeId = ROUTE.id, target = ROUTE.stops[i], key = i + ":" + startId;
+  const routeId = ROUTE.id, stop = ROUTE.stops[i], key = i + ":" + startId;
   const s0 = await panoInfo(startId); if (!s0) return null;
+  const viewId = stop.view && stop.view.pano, vInfo = viewId ? await panoInfo(viewId) : null;
+  const target = vInfo ? vInfo.ll : stop;   // a checked viewpoint: walk to exactly that photo, not just near the stop
   const old = plans[i];   // already planned from here (or from another photo of the same spot)
   if (old && old.route === routeId && (old.start === startId || distanceM(old.ll.get(old.path[0]), s0.ll) < SAME_SPOT_M)) return old;
   if (inflight.has(key)) return inflight.get(key);
@@ -1714,7 +1789,7 @@ async function planLeg(i, startId) {
     let best = startId, bestH = distanceM(s0.ll, target), n = 0, bridges = 0, gotCloser = 0;
     while (n < PLAN_MAX) {
       if (!open.length || n - gotCloser > STALL_N) {  // an island of photos, or no photo gets any closer: bridge the gap towards the stop
-        if (bestH <= SEE_M || bridges >= BRIDGES) break;
+        if ((!vInfo && bestH <= SEE_M) || bridges >= BRIDGES) break;
         bridges++;
         const b = await bridgeFrom(ll.get(best), target);
         if (!b || closed.has(b.id) || distanceM(b.ll, target) > bestH - 10) break;
@@ -1731,7 +1806,7 @@ async function planLeg(i, startId) {
       const h = distanceM(info.ll, target);
       if (h < bestH - 1) gotCloser = n;
       if (h < bestH) { bestH = h; best = curId; }
-      if (h <= 18) break;
+      if (vInfo ? curId === viewId : h <= 18) break;
       const nb = await Promise.all(info.links.map(panoInfo));
       info.links.forEach((id, j) => {
         const m = nb[j]; if (!m || closed.has(id)) return;
@@ -1743,8 +1818,9 @@ async function planLeg(i, startId) {
       });
       if (!ROUTE || ROUTE.id !== routeId) return null;
     }
+    if (vInfo && best !== viewId && bestH < VIEW_REACH_M) { ll.set(viewId, vInfo.ll); from.set(viewId, best); best = viewId; }   // the photos don't link up: the last step goes straight to the viewpoint
     let path = []; for (let p = best; p; p = from.get(p)) path.unshift(p);
-    const see = path.findIndex((id) => distanceM(ll.get(id), target) <= SEE_M);
+    const see = vInfo ? -1 : path.findIndex((id) => distanceM(ll.get(id), target) <= SEE_M);
     if (see >= 0) path = path.slice(0, see + 1);      // stop where the stop is in view: no detour to its exact point
     return { route: routeId, for: i, start: startId, path, ll };
   })().catch(() => null);
@@ -1775,6 +1851,7 @@ function trimSpur(a, b) {
   while (r + 1 < n && r + 1 < b.path.length && same(a.path[n - 2 - r], b.path[r + 1])) r++;
   if (!r) return;
   const corner = a.path[n - 1 - r];
+  if (ROUTE.stops[a.for].view) return;   // a checked viewpoint: walk all the way to it
   if (distanceM(a.ll.get(corner), ROUTE.stops[a.for]) > SPUR_M) return;   // too far to see the stop from the corner: walk in
   if (wpIndex === a.for && pano && wayIndex(a, pano.getPano(), posOf()) > n - 1 - r) return;   // already walking up the side street
   a.path = a.path.slice(0, n - r);
@@ -1915,7 +1992,15 @@ $("tcStart").addEventListener("click", startFromTitle);
 /* Move each stop onto the nearest street photo, so every stop can actually be walked to. */
 function snapStops(route) {
   route.stops.forEach((pt, i) => {
-    if (i === 0 || pt.snapped) return;
+    if (pt.snapped) return;
+    if (pt.view) {   // a checked viewpoint: the stop IS that photo
+      sv.getPanorama({ pano: pt.view.pano }, (data, status) => {
+        if (status === "OK" && data && data.location && data.location.latLng) { pt.lat = data.location.latLng.lat(); pt.lng = data.location.latLng.lng(); pt.snapped = true; mapStops(); }
+        else { pt.view = null; snapStops(route); }   // Google removed that photo: back to the nearest photo, facing the place by its position
+      });
+      return;
+    }
+    if (i === 0) return;
     sv.getPanorama({ location: { lat: pt.lat, lng: pt.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
       if (status === "OK" && data && data.location && data.location.latLng) { pt.lat = data.location.latLng.lat(); pt.lng = data.location.latLng.lng(); pt.snapped = true; mapStops(); }
     });
@@ -2257,12 +2342,15 @@ function placeAtStart(autostart) {
     showVeil("Today's test limit is reached.", DAILY_WALK_CAP + " walks a day keeps us inside Google's free quota. The radio still plays. Walks resume tomorrow.");
     $("veil").hidden = false; $("walkBtn").disabled = true; setWalkUI(false, ""); return;
   }
-  dailyCount(1);
+  if (!placeAtStart.retry) dailyCount(1);
+  placeAtStart.retry = false;
   bump("lookup");
-  sv.getPanorama({ location: { lat: WALK.start.lat, lng: WALK.start.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+  const firstView = ROUTE && ROUTE.stops[0].view;   // a checked viewpoint: start on that photo, facing the place
+  sv.getPanorama(firstView ? { pano: firstView.pano } : { location: { lat: WALK.start.lat, lng: WALK.start.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (data, status) => {
+    if (status !== "OK" && firstView) { ROUTE.stops[0].view = null; placeAtStart.retry = true; placeAtStart(autostart); return; }   // the checked photo is gone: the nearest one, as before
     if (status !== "OK") { quietRadio = false; fadeVolume(userVol(), 0); $("blackout").dataset.on = "false"; showVeil("No street photos here.", "Google has no outdoor panorama at this starting point. Take me somewhere else. The radio still works."); return; }
     pano.setPano(data.location.pano);
-    pano.setPov({ heading: WALK.start.heading, pitch: 0 });
+    pano.setPov({ heading: firstView ? firstView.heading : WALK.start.heading, pitch: 0 });
     pano.setVisible(true);
     $("veil").hidden = true;
     setTimeout(() => { $("blackout").dataset.on = "false"; }, 700);   // TV hand-over: fade the new street in once it has loaded
@@ -2270,9 +2358,35 @@ function placeAtStart(autostart) {
     else { addSeen("srn-seen-starts", WALK.id + ":" + WALK.start.name); wanderSince = Date.now(); renderHud(); }
     $("walkBtn").disabled = false;
     setWalkUI(false, "");
-    if (ROUTE && !introShown) showTitleCard(!!autostart);   // a walk opens with its title card
+    if (CHECK && ROUTE) startCheck();   // ?check: only look at each stop's view, no walking
+    else if (ROUTE && !introShown) showTitleCard(!!autostart);   // a walk opens with its title card
     else if (autostart) setTimeout(() => { if (!walking && !ended) { setWalkUI(true, ROUTE ? "Walking." : "Wandering."); step(); } }, 1500);
   });
+}
+
+/* ?walk=<id>&check: a page for checking what each stop of the walk shows. Prev / Next jump straight to the
+   view a walker gets at that stop (the checked viewpoint, or, without one, the nearest photo facing the stop). */
+const CHECK = new URLSearchParams(location.search).has("check");
+function startCheck() {
+  const named = ROUTE.stops.filter((st) => st.name);
+  let k = 0;
+  const box = document.createElement("div");
+  box.className = "check-box";
+  box.innerHTML = '<button type="button" data-d="-1" aria-label="Previous stop">‹</button><span aria-live="polite"></span><button type="button" data-d="1" aria-label="Next stop">›</button>';
+  document.querySelector(".frame").appendChild(box);
+  const label = box.querySelector("span");
+  const showStopView = () => {
+    const st = named[k], v = st.view;
+    label.textContent = "Check " + (k + 1) + "/" + named.length + " · " + st.name + (v ? " · viewpoint set" : " · NO viewpoint: nearest photo");
+    if (v) { pano.setPano(v.pano); pano.setPov({ heading: v.heading, pitch: v.pitch || 0 }); return; }
+    sv.getPanorama({ location: { lat: st.lat, lng: st.lng }, radius: 80, sources: [google.maps.StreetViewSource.GOOGLE], preference: google.maps.StreetViewPreference.NEAREST }, (d, status) => {
+      if (status !== "OK") { label.textContent += " · no photo"; return; }
+      pano.setPano(d.location.pano);
+      pano.setPov({ heading: bearing({ lat: d.location.latLng.lat(), lng: d.location.latLng.lng() }, st), pitch: 8 });
+    });
+  };
+  box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; k = (k + Number(b.dataset.d) + named.length) % named.length; showStopView(); });
+  showStopView();
 }
 
 /* Small map: where we are, which way we look, and the way we came. Google's own map, so it can sit next to
