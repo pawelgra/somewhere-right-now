@@ -34,12 +34,12 @@ Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; b
 - bez dodatkowego dryfu wzroku i spojrzeń w bok w marszu (przez nie każdy krok zaczynał się z innego kąta); rozglądanie się zostaje na przystankach;
 - szybsze kroki (odstęp ×0,72, min. 2,3 s; przejście Google zwolnione 0,75 zamiast 0,6), dłuższe postoje (do 32 s), żeby spacer dalej trwał ok. 10 min;
 - strzałki Google i nazwy ulic na jezdni są niewidoczne (strzałki dalej działają);
-- przełączenie zdjęcia bez przejścia Google (luka w zdjęciach, brak strzałki) = krótkie przyciemnienie zamiast twardego cięcia i bez 2,5 s czekania;
+- gdy Google narysuje inną liczbę strzałek niż połączeń, właściwa strzałka jest szukana po kierunku, więc krok dalej ma przejście Google; przyciemnienie usunięte (1.12, Paweł: niepotrzebne);
 - planowanie trasy karze zmianę daty zdjęć między krokami.
 
 Wypróbowane i wycofane: wolny „najazd” zoomem między krokami (jego cofanie dawało skok), korekta kolorów i winieta (przyciemniały obraz, a zmiana wyglądu zdjęć Google to szara strefa w warunkach).
 
-Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: zwykłe obroty jak dotąd, przyciemnienie zostaje.
+Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: zwykłe obroty jak dotąd.
 
 ## Pliki
 
