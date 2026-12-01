@@ -53,7 +53,6 @@ body.cinema .top, body.cinema .credits, body.cinema .where, body.cinema .now, bo
 body.cinema .app { max-width: none; grid-template-rows: 1fr; gap: 0; }
 body.cinema .stage { grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; }
 body.cinema .frame { aspect-ratio: auto; height: calc(100vh - 120px); min-height: 320px; }
-body.cinema .caption { position: fixed; left: 32px; top: 32px; max-width: 420px; margin: 0; background: rgba(10,13,18,.82); z-index: 5; }
 body.cinema .panel { align-self: center; }
 @media (max-width: 900px) { body.cinema .stage { grid-template-columns: minmax(0, 1fr); } body.cinema .frame { height: 70vh; } }
 .ghost { background: none; border: 1px solid var(--line); color: var(--fog); border-radius: 999px; padding: 10px 16px; min-height: 44px; font: 500 14px/1 var(--font-body); cursor: pointer; }
@@ -114,14 +113,33 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 .progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
 .progress i[data-done="true"] { background: var(--sodium); }
 
-.caption { margin-top: 14px; padding: 14px 16px; border-left: 2px solid #3a4656; background: var(--dusk); border-radius: 0 10px 10px 0; }
-.caption h3 { font: 600 18px/1.2 var(--font-display); margin: 0 0 4px; }
-.caption p { margin: 0; color: var(--haze); }
+/* The guide's words at a stop sit on the street: a low, narrow plate at the bottom, above Google's logo and credits
+   (which must stay visible). It fades in at a stop and out when we walk on, so the street is clear while walking. */
+.shot { position: relative; }
+.caption { position: absolute; z-index: 5; left: 50%; bottom: 34px; width: min(680px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow: auto;
+  padding: 12px 16px 11px; border-radius: 12px; background: rgba(11,14,19,.88); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 10px 30px rgba(0,0,0,.4); backdrop-filter: blur(6px); color: #fff;
+  transform: translateX(-50%); transition: opacity .6s ease, transform .6s ease; }
+.caption[data-on="false"] { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
+.caption h3 { font: 600 16px/1.25 var(--font-display); margin: 0 0 4px; }
+.caption p { margin: 0; color: #d3dae2; font-size: 14px; line-height: 1.5; }
 .caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.caption .src a { color: #fff; }
 .caption .next-walk { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--sodium); color: #1a1206; font: 600 13px/1 var(--font-body); cursor: pointer; }
-.caption.small { padding: 8px 12px; max-width: 520px; }
+.caption.small { width: auto; max-width: min(520px, calc(100% - 40px)); padding: 8px 12px; }
 .caption.small h3 { font-size: 14px; }
 .caption.small p { font-size: 13px; }
+/* Phone: the street is small, so the words go just below it instead of over it. */
+@media (max-width: 600px) {
+  .caption { position: static; width: auto; max-width: none; max-height: none; margin-top: 12px; transform: none; box-shadow: none; backdrop-filter: none;
+    background: var(--dusk); border: 1px solid var(--line); border-left: 2px solid #3a4656; border-radius: 0 10px 10px 0; color: var(--fog); }
+  .caption[data-on="false"] { transform: translateY(6px); }
+  .caption p { color: var(--haze); }
+  .caption .src a { color: var(--fog); }
+  .caption.small { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .caption, .caption[data-on="false"] { transition: none; } }
+.shot:has(.caption[data-on="true"]) .check-box { bottom: auto; top: 64px; }   /* ?check tool: out of the way of the plate */
 
 /* Panel */
 .panel { display: grid; gap: 22px; min-width: 0; }
@@ -345,6 +363,7 @@ body.cinema #map { height: 200px; }
 
   <main class="stage">
     <section class="window" aria-label="Street walk">
+      <div class="shot">
       <div class="frame">
         <div id="street" role="application" aria-label="Street view. Drag to look around. Any interaction pauses the walk."></div>
         <button class="fs-icon" id="fsBtn" type="button" aria-pressed="false" aria-label="Cinema mode" title="Cinema mode">
@@ -398,6 +417,13 @@ body.cinema #map { height: 200px; }
           </form>
         </div>
       </div>
+      <!-- The guide's words at a stop: on the street, low and narrow (on a phone, just below it). -->
+      <div class="caption" id="caption" data-on="false" hidden aria-live="polite">
+        <h3 id="capTitle"></h3>
+        <p id="capText"></p>
+        <p class="src" id="capSrc"></p>
+      </div>
+      </div>
 
       <div class="street-meta">
         <span class="here-city" id="hereCity">Lisbon</span>
@@ -438,11 +464,6 @@ body.cinema #map { height: 200px; }
         <div class="cards" id="cards"></div>
       </section>
 
-      <div class="caption" id="caption" hidden aria-live="polite">
-        <h3 id="capTitle"></h3>
-        <p id="capText"></p>
-        <p class="src" id="capSrc"></p>
-      </div>
     </section>
 
     <section class="panel" aria-labelledby="placeName">
@@ -988,7 +1009,7 @@ function applyCity() {
   const cams = WALK.cams || [];
   $("camBtn").hidden = !cams.length; $("camCredit").hidden = !cams.length;
   $("camCredit").textContent = cams.length ? "Live camera: " + cams.map((c) => c.about).join(" / ") + ", via YouTube." : "";
-  $("caption").hidden = true;
+  hideCaption(true);
   // Walks come first. Each mode's "take me" button draws only from its own kind: walks or places.
   $("elsewhereLabel").textContent = ROUTE ? "Another walk" : "Somewhere else";
 }
@@ -1313,7 +1334,7 @@ const TELEPORT_DIP_MS = 450;
 /* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. (Unused.) */
 function fastForward(i) {
   if (!ROUTE || i < wpIndex || i === atStop) return;
-  ffTo = i; cancelAnimationFrame(turnAnim); $("caption").hidden = true;
+  ffTo = i; cancelAnimationFrame(turnAnim); hideCaption();
   setWalkUI(true, "Heading on to " + ROUTE.stops[i].name + ".");
   if (!walking) startOrPause(); else schedule(200);
 }
@@ -1561,13 +1582,27 @@ async function lookForNote(here) {
   } catch (e) { /* no note this time; the walk goes on */ }
   finally { noteBusy = false; }
 }
+/* The plate fades in and out (reduced motion: it just appears and goes). */
+let captionTimer = 0;
+function showCaption() {
+  const c = $("caption"); clearTimeout(captionTimer);
+  c.hidden = false; void c.offsetWidth;   // let it start from transparent, so it fades in
+  c.dataset.on = "true";
+}
+function hideCaption(now) {
+  const c = $("caption"); clearTimeout(captionTimer);
+  if (c.hidden) return;
+  c.dataset.on = "false";
+  if (c.contains(document.activeElement)) document.activeElement.blur();
+  captionTimer = setTimeout(() => { c.hidden = true; }, now ? 0 : (reduceMotion ? 0 : 650));
+}
 function showNote(n, here) {
   clearTimeout(noteTimer); $("caption").classList.remove("small");
   $("capTitle").textContent = n.title; $("capText").textContent = n.text;
   $("capSrc").innerHTML = "";
   if (n.url) { const a = document.createElement("a"); a.href = n.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = n.story ? "More on Wikipedia" : "From Wikipedia"; $("capSrc").appendChild(a); }
   if (n.next) { const b = document.createElement("button"); b.type = "button"; b.className = "next-walk"; b.textContent = n.next.label; b.addEventListener("click", n.next.go); $("capSrc").appendChild(b); }
-  $("caption").hidden = false;
+  showCaption();
   bump("note");
   if (distanceM(here, n.at) > 8) turnTo(bearing(here, n.at));
 }
@@ -1626,9 +1661,9 @@ function showSmallNote(n) {
   $("capTitle").textContent = n.title; $("capText").textContent = n.text.split(/(?<=[.!?])\s/)[0];
   $("capSrc").innerHTML = "";
   if (n.url) { const a = document.createElement("a"); a.href = n.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "From Wikipedia"; $("capSrc").appendChild(a); }
-  $("caption").classList.add("small"); $("caption").hidden = false;
+  $("caption").classList.add("small"); showCaption();
   bump("note");
-  noteTimer = setTimeout(() => { $("caption").hidden = true; }, NOTE_SHOW_MS);
+  noteTimer = setTimeout(() => hideCaption(), NOTE_SHOW_MS);
 }
 /* A walk: the guide's own words at each stop (Wikipedia stays as a link). */
 function showStop(stop, here) {
@@ -1676,7 +1711,7 @@ function routeStep() {
     return;
   }
   if (planEnd) { skipStop(); schedule(300); return; }   // even with bridges the photos don't get near: on to the next stop
-  $("caption").hidden = true;
+  hideCaption();
   if (atStop !== -1) { atStop = -1; renderProgress(); }   // we walk on: now the next stop is the one ahead
   if (wpIndex > 0) { legBest = Math.max(legBest, distanceM(ROUTE.stops[wpIndex - 1], target) - d); renderBar(); }
   maybeTeaseNext();
@@ -2332,7 +2367,7 @@ function onPanoChanged(p) {
     const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(y, (m || 1) - 1, 1));
     $("date").textContent = "Street photo: " + label + " · not live";
     $("date").dataset.old = String(new Date().getFullYear() - y >= OLD_PHOTO_YEARS);
-    if (data.location && data.location.description) { streetName = streetOnly(data.location.description); renderHud(); if ($("caption").hidden) $("here").textContent = streetName; }
+    if (data.location && data.location.description) { streetName = streetOnly(data.location.description); renderHud(); if ($("caption").dataset.on !== "true") $("here").textContent = streetName; }
   });
 }
 
