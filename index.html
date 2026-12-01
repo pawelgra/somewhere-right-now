@@ -1339,7 +1339,6 @@ function moveTo(link) {
   if (arrow) {
     // Press Google's own arrow, exactly where a person would click, so Street View plays its real walking transition.
     SlowMo.during(1300);
-    if (SMOOTH) Smooth.stepStart(1300 / SlowMo.RATE);
     const r = arrow.getBoundingClientRect();
     const o = { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0, view: window };
     ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((t) => arrow.dispatchEvent(t.startsWith("pointer") ? new PointerEvent(t, o) : new MouseEvent(t, o)));
@@ -1379,7 +1378,8 @@ const Smooth = (() => {
   const DRIFT_DEG = 3.2, DRIFT_PITCH = 1.1;   // the gaze always drifts a little
   const GLANCE_EVERY_MS = [16000, 26000];     // between stops: a look to the side every so often...
   const GLANCE_DEG = [22, 38], GLANCE_MS = 6500;   // ...this far, for this long (turn, hold, turn back)
-  let p = null, base = null, applied = null, steppingUntil = 0, headT = 0, lastFrame = 0;
+  let p = null, base = null, applied = null, steer = null, headT = 0, lastFrame = 0;
+  const STEER_TAU_MS = 900, STEER_MAX_DEG_S = 28;   // the head follows the street gently, never whips round
   let glance = null, nextGlance = 0, dipEl = null, realSet, realGet;
   const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const between = (r) => r[0] + Math.random() * (r[1] - r[0]);
@@ -1387,11 +1387,14 @@ const Smooth = (() => {
   function frame() {
     requestAnimationFrame(frame);
     if (!p || !base || reduceMotion) return;
-    // While Google plays its own step we don't touch the camera at all (moving it then made a small jolt),
-    // and the head's clock stops, so the movement carries on afterwards exactly where it left off.
     const real = Date.now(), dt = lastFrame ? Math.min(100, real - lastFrame) : 0; lastFrame = real;
-    if (real < steppingUntil) return;
     headT += dt;
+    // The head turns towards the way we walk continuously, a little in every frame, also during the step,
+    // instead of a quick turn just before each step (that read as a jolt to the left or right).
+    if (steer !== null && onTheWay() && dt) {
+      const d = ((steer - base.heading + 540) % 360) - 180, k = 1 - Math.exp(-dt / STEER_TAU_MS), lim = STEER_MAX_DEG_S * dt / 1000;
+      base = { heading: (base.heading + Math.max(-lim, Math.min(lim, d * k)) + 360) % 360, pitch: base.pitch * (1 - k) };
+    }
     const now = headT, s = now / 1000;
     // 1. the gaze drifts: two slow waves, never repeating exactly
     let h = DRIFT_DEG * (0.65 * Math.sin(s * 0.47) + 0.35 * Math.sin(s * 0.23 + 1.7));
@@ -1435,8 +1438,8 @@ const Smooth = (() => {
       dipEl.dataset.on = "true";
       setTimeout(() => { p.setPano(id); setTimeout(() => { dipEl.dataset.on = "false"; }, 420); }, 260);
     },
-    // Google's own step is about to play: hands off the camera until it is done.
-    stepStart(ms) { if (p && !reduceMotion) steppingUntil = Date.now() + ms; },
+    // Where the walk wants to look; returns how far off we look now (degrees).
+    steerTo(h) { steer = h; return base ? angleDiff(base.heading, h) : 0; },
   };
 })();
 
@@ -1649,7 +1652,11 @@ function routeStep() {
   if (!link) { jump(here, want); return; }
   stepCount++;
   const heading = look !== null && angleDiff(look, link.heading) < 70 ? look : link.heading;
-  if (SMOOTH) turnTo(heading, () => (link.direct ? stepDirect(link) : moveTo(link)), 600);   // smoother walk: turn and step in one go
+  if (SMOOTH && !reduceMotion) {   // smoother walk: the head steers gently while we keep walking; only a real corner waits for the turn
+    const off = Smooth.steerTo(heading), go = () => { if (walking) (link.direct ? stepDirect(link) : moveTo(link)); };
+    if (off > 35) setTimeout(go, Math.min(1600, off * 30)); else go();
+  }
+  else if (SMOOTH) turnTo(heading, () => (link.direct ? stepDirect(link) : moveTo(link)), 600);
   else turnTo(heading, () => setTimeout(() => (link.direct ? stepDirect(link) : moveTo(link)), 150), 900);
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
   if (!/^The streets don't/.test($("walkState").textContent) || stepCount % 4 === 0) setWalkUI(true, next ? "Walking to " + next.name : "");

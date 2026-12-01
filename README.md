@@ -30,8 +30,9 @@ Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” lo
 
 Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; bez tego wszystko działa po staremu, żeby dało się porównać. Street View to osobne zdjęcia co kilka metrów, więc filmu z tego nie będzie; męczy przede wszystkim rytm „obrót, bezruch, skok, bezruch” (pomiar: ok. 70% czasu obraz stał). W próbie kamera nigdy nie stoi:
 
-- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°); w trakcie samego kroku Google kamera jest nietknięta, a dryf wraca dokładnie tam, gdzie stanął (1.12: usunięty „najazd” zoomem, bo jego cofanie dawało skok przy każdym kroku);
-- szybsze kroki między przystankami (1.12, Paweł: „dla zabicia nudy”): obrót i krok jednym ruchem, przejście Google zwolnione mniej (0,75 zamiast 0,6), odstęp kroku ×0,72 (min. 2,3 s); dłuższe postoje na przystankach, żeby spacer dalej trwał ok. 10 min;
+- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°), także w trakcie kroku (1.12: usunięty „najazd” zoomem, bo jego cofanie dawało skok przy każdym kroku);
+- głowa skręca w stronę marszu płynnie i bez przerwy (maks. 28°/s), zamiast szybkiego obrotu tuż przed każdym krokiem (1.12, Paweł: „skok w lewo lub prawo”); tylko na prawdziwym rogu (>35°) krok czeka chwilę na obrót;
+- szybsze kroki między przystankami (1.12, Paweł: „dla zabicia nudy”): bez pauzy na obrót, przejście Google zwolnione mniej (0,75 zamiast 0,6), odstęp kroku ×0,72 (min. 2,3 s); dłuższe postoje na przystankach, żeby spacer dalej trwał ok. 10 min;
 - między przystankami co 16–26 s spojrzenie w bok (22–38°, ok. 6,5 s) bez zatrzymywania się;
 - strzałki Google i nazwy ulic malowane na jezdni są niewidoczne (strzałki dalej działają);
 - przełączenie zdjęcia bez przejścia Google (luka w zdjęciach) = krótkie przyciemnienie zamiast twardego cięcia;
