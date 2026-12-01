@@ -507,7 +507,7 @@ body.cinema #map { height: 200px; }
    Must run before Google's script loads. Test other speeds with ?slow=0.3 … 1 (1 = Google's normal speed). */
 const SlowMo = (() => {
   const q = Number(new URLSearchParams(location.search).get("slow"));
-  const RATE = q > 0 && q <= 1 ? q : 0.6;
+  const RATE = q > 0 && q <= 1 ? q : /[?&]smooth(=|&|$)/.test(location.search) ? 0.75 : 0.6;   // smoother walk: a slightly brisker step
   const realNow = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window);
   let rate = 1, baseReal = realNow(), baseVirt = baseReal, timer = null;
   const virt = (r) => baseVirt + (r - baseReal) * rate;
@@ -898,6 +898,10 @@ ROUTES.forEach((r) => {
   const steps = m * 0.13, n = r.stops.filter((x) => x.name).length;
   r.stepMs = Math.min(3600, Math.max(2200, (600000 - 9000 - (n - 1) * 16000) / steps));
   r.lookMs = n > 1 ? Math.min(26000, Math.max(14000, (600000 - 9000 - steps * r.stepMs) / (n - 1))) : 16000;
+  if (SMOOTH) {   // smoother walk: quicker steps between stops (less waiting), a little more time at the stops
+    r.stepMs = Math.max(2300, r.stepMs * 0.72);
+    r.lookMs = n > 1 ? Math.min(32000, Math.max(14000, (600000 - 9000 - steps * r.stepMs) / (n - 1))) : 16000;
+  }
   r.minutes = Math.max(5, Math.round((steps * r.stepMs + 9000 + (n - 1) * r.lookMs) / 60000));
   r.story = (window.STORIES || {})[r.id] || null;
 });
@@ -1335,7 +1339,7 @@ function moveTo(link) {
   if (arrow) {
     // Press Google's own arrow, exactly where a person would click, so Street View plays its real walking transition.
     SlowMo.during(1300);
-    if (SMOOTH) Smooth.stepStart(900);
+    if (SMOOTH) Smooth.stepStart(1300 / SlowMo.RATE);
     const r = arrow.getBoundingClientRect();
     const o = { bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0, view: window };
     ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((t) => arrow.dispatchEvent(t.startsWith("pointer") ? new PointerEvent(t, o) : new MouseEvent(t, o)));
@@ -1362,29 +1366,33 @@ function pushForward(done, ms = PUSH_MS) {
 /* ===================== Smoother walk (trial, ?smooth=1) =====================
    Street View is separate photos a few metres apart, so it can never be a film. What makes it tiring is
    stop-and-go: turn, freeze, jump, freeze. Here the camera never freezes:
-   - the head is always moving a little (a slow drift of the gaze, like a person's), also during the step;
-   - between steps the view creeps slowly forward (Street View's own zoom), so the next step continues a
-     movement that is already happening instead of starting from a still picture;
+   - the head is always moving a little (a slow drift of the gaze, like a person's) between steps; during
+     Google's own step the camera is left alone and the drift picks up where it stopped;
+   - steps come quicker (turn and step in one go, a brisker transition), with more time at the stops;
    - on the way between stops we now and then look to the side for a few seconds without stopping;
    - a switch with no walking transition (a gap in the photos) dips softly to dark instead of a hard cut;
    - the way is planned through photos taken on the same day where possible, so seasons and light don't
      flip from step to step.
    Every one of these only moves Google's own camera or draws over it; no images are copied or stored, and no
-   extra Street View views are loaded. With reduced motion: no drift, creep or glances; dips stay (a fade). */
+   extra Street View views are loaded. With reduced motion: no drift or glances; dips stay (a fade). */
 const Smooth = (() => {
-  const CREEP_ZOOM = 0.22;        // how far the view creeps forward between steps (Street View zoom)
   const DRIFT_DEG = 3.2, DRIFT_PITCH = 1.1;   // the gaze always drifts a little
   const GLANCE_EVERY_MS = [16000, 26000];     // between stops: a look to the side every so often...
   const GLANCE_DEG = [22, 38], GLANCE_MS = 6500;   // ...this far, for this long (turn, hold, turn back)
-  let p = null, base = null, applied = null, arrivedAt = 0, stepping = false, zoom0 = 1, zoomNow = 1;
-  let glance = null, nextGlance = 0, dipEl = null, realSet, realGet, realZoom;
+  let p = null, base = null, applied = null, steppingUntil = 0, headT = 0, lastFrame = 0;
+  let glance = null, nextGlance = 0, dipEl = null, realSet, realGet;
   const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const between = (r) => r[0] + Math.random() * (r[1] - r[0]);
   function onTheWay() { return walking && !ended && ROUTE && introShown && atStop === -1; }
   function frame() {
     requestAnimationFrame(frame);
     if (!p || !base || reduceMotion) return;
-    const now = Date.now(), s = now / 1000;
+    // While Google plays its own step we don't touch the camera at all (moving it then made a small jolt),
+    // and the head's clock stops, so the movement carries on afterwards exactly where it left off.
+    const real = Date.now(), dt = lastFrame ? Math.min(100, real - lastFrame) : 0; lastFrame = real;
+    if (real < steppingUntil) return;
+    headT += dt;
+    const now = headT, s = now / 1000;
     // 1. the gaze drifts: two slow waves, never repeating exactly
     let h = DRIFT_DEG * (0.65 * Math.sin(s * 0.47) + 0.35 * Math.sin(s * 0.23 + 1.7));
     let pt = DRIFT_PITCH * (0.6 * Math.sin(s * 0.37 + 0.6) + 0.4 * Math.sin(s * 0.17 + 2.1));
@@ -1400,19 +1408,11 @@ const Smooth = (() => {
     }
     applied = { heading: (base.heading + h + 360) % 360, pitch: Math.max(-30, Math.min(30, base.pitch + pt)) };
     realSet(applied);
-    // 3. creep forward between steps (not at a stop, not while Google plays its step)
-    let z = zoom0;
-    if (walking && !ended && !stepping && (ROUTE ? introShown && atStop === -1 : true)) {
-      const dwell = ROUTE ? ROUTE.stepMs : WANDER_STEP_MS, k = Math.min(1, Math.max(0, (now - arrivedAt - 350) / dwell));
-      z = zoom0 + CREEP_ZOOM * k * (2 - k);
-    } else if (!stepping) z = Math.max(zoom0, zoomNow - 0.004);   // ease back after a stop starts
-    if (stepping) z = zoomNow;
-    if (Math.abs(z - zoomNow) > 0.0005) { zoomNow = z; realZoom(z); }
   }
   return {
     attach(pn) {
       p = pn;
-      realSet = p.setPov.bind(p); realGet = p.getPov.bind(p); realZoom = p.setZoom.bind(p); zoom0 = zoomNow = p.getZoom() || 1;
+      realSet = p.setPov.bind(p); realGet = p.getPov.bind(p);
       dipEl = document.createElement("div"); dipEl.className = "dip"; dipEl.setAttribute("aria-hidden", "true"); $("street").appendChild(dipEl);
       // The walk code says where to look; the drift and glances are added on top here.
       p.setPov = (v) => { base = { heading: v.heading, pitch: v.pitch || 0 }; if (reduceMotion) realSet(base); };
@@ -1426,7 +1426,6 @@ const Smooth = (() => {
           applied = r;
         }
       });
-      p.addListener("pano_changed", () => { arrivedAt = Date.now(); });
       requestAnimationFrame(frame);
     },
     // A switch with no walking transition (Google calls setPano itself for its arrows, so only our own
@@ -1436,13 +1435,8 @@ const Smooth = (() => {
       dipEl.dataset.on = "true";
       setTimeout(() => { p.setPano(id); setTimeout(() => { dipEl.dataset.on = "false"; }, 420); }, 260);
     },
-    // Google's own step is about to play: let the creep go back to normal inside the transition.
-    stepStart(ms) {
-      if (!p || reduceMotion) return;
-      stepping = true; const z0 = zoomNow, t0 = Date.now();
-      const back = () => { const k = Math.min(1, (Date.now() - t0) / ms); zoomNow = z0 + (zoom0 - z0) * ease(k); realZoom(zoomNow); if (k < 1) requestAnimationFrame(back); else stepping = false; };
-      requestAnimationFrame(back);
-    },
+    // Google's own step is about to play: hands off the camera until it is done.
+    stepStart(ms) { if (p && !reduceMotion) steppingUntil = Date.now() + ms; },
   };
 })();
 
@@ -1655,7 +1649,8 @@ function routeStep() {
   if (!link) { jump(here, want); return; }
   stepCount++;
   const heading = look !== null && angleDiff(look, link.heading) < 70 ? look : link.heading;
-  turnTo(heading, () => setTimeout(() => (link.direct ? stepDirect(link) : moveTo(link)), 150), 900);
+  if (SMOOTH) turnTo(heading, () => (link.direct ? stepDirect(link) : moveTo(link)), 600);   // smoother walk: turn and step in one go
+  else turnTo(heading, () => setTimeout(() => (link.direct ? stepDirect(link) : moveTo(link)), 150), 900);
   const next = ROUTE.stops.slice(wpIndex).find((s) => s.name);
   if (!/^The streets don't/.test($("walkState").textContent) || stepCount % 4 === 0) setWalkUI(true, next ? "Walking to " + next.name : "");
   schedule(ffTo >= wpIndex ? FF_STEP_MS : ROUTE.stepMs);
