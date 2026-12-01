@@ -75,12 +75,8 @@ body.cinema .panel { align-self: center; }
 .sv[data-active="false"] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sv { transition: opacity .3s linear; } }
 /* Smoother walk (?smooth=1): Google's arrows stay clickable for the walk but are not drawn over the street,
-   a light film grade on the photo only (not on Google's logo or credits), a soft vignette, and a short dip
-   to dark instead of a hard cut when we have to switch photos directly. */
+   and a short dip to dark instead of a hard cut when we have to switch photos directly (a gap in the photos). */
 body.smooth #street [class*="sv-links-control"] { opacity: 0; }
-body.smooth #street canvas { filter: saturate(.9) contrast(1.06) brightness(.97) sepia(.06); }
-body.smooth #street::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: radial-gradient(125% 95% at 50% 42%, transparent 58%, rgba(6,9,13,.34) 100%); }
 .dip { position: absolute; inset: 0; z-index: 2; background: #0b0e13; opacity: 0; pointer-events: none; transition: opacity .26s ease; }
 .dip[data-on="true"] { opacity: .82; }
 .veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
@@ -1336,6 +1332,7 @@ function moveTo(link) {
   const arrows = [...$("street").querySelectorAll('[role="button"][aria-label^="Go "]')];
   const idx = links.findIndex((l) => l.pano === link.pano);
   const arrow = arrows.length === links.length ? arrows[idx] : null;
+  if (!arrow && SMOOTH) { cutTo(link.pano); return; }   // smoother walk: no arrow to press, so no waiting
   if (arrow) {
     // Press Google's own arrow, exactly where a person would click, so Street View plays its real walking transition.
     SlowMo.during(1300);
@@ -1363,64 +1360,44 @@ function pushForward(done, ms = PUSH_MS) {
 }
 
 /* ===================== Smoother walk (trial, ?smooth=1) =====================
-   Street View is separate photos a few metres apart, so it can never be a film. What makes it tiring is
-   stop-and-go: turn, freeze, jump, freeze. Here the camera never freezes:
-   - the head is always moving a little (a slow drift of the gaze, like a person's) between steps; during
-     Google's own step the camera is left alone and the drift picks up where it stopped;
-   - steps come quicker (turn and step in one go, a brisker transition), with more time at the stops;
-   - on the way between stops we now and then look to the side for a few seconds without stopping;
+   Street View is separate photos a few metres apart; the jump between them stays. Paweł (1.12.2026): the jumps
+   may stay, but they must all be the same, like a person clicking the spot straight ahead. So:
+   - before every step the head turns gently (never a whip) until it looks exactly along the step, level,
+     and only then is the step taken; every step plays Google's same straight-ahead move;
+   - no extra drift or side glances while walking (they made each step start from a different angle);
+     looking round happens at the stops;
+   - brisker steps, with more time at the stops, so a walk still takes about 10 minutes;
+   - Google's arrows and road labels are not drawn over the street;
    - a switch with no walking transition (a gap in the photos) dips softly to dark instead of a hard cut;
-   - the way is planned through photos taken on the same day where possible, so seasons and light don't
-     flip from step to step.
-   Every one of these only moves Google's own camera or draws over it; no images are copied or stored, and no
-   extra Street View views are loaded. With reduced motion: no drift or glances; dips stay (a fade). */
+   - the way is planned through photos taken on the same day where possible.
+   Only Google's own camera is moved; no images are copied, altered or stored, and no extra Street View views
+   are loaded. With reduced motion: plain turns as before; dips stay (a fade). */
 const Smooth = (() => {
-  const DRIFT_DEG = 3.2, DRIFT_PITCH = 1.1;   // the gaze always drifts a little
-  const GLANCE_EVERY_MS = [16000, 26000];     // between stops: a look to the side every so often...
-  const GLANCE_DEG = [22, 38], GLANCE_MS = 6500;   // ...this far, for this long (turn, hold, turn back)
-  let p = null, base = null, applied = null, steer = null, headT = 0, lastFrame = 0;
-  const STEER_TAU_MS = 900, STEER_MAX_DEG_S = 28;   // the head follows the street gently, never whips round
-  let glance = null, nextGlance = 0, dipEl = null, realSet, realGet;
-  const ease = (k) => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const between = (r) => r[0] + Math.random() * (r[1] - r[0]);
+  const STEER_TAU_MS = 500, STEER_MAX_DEG_S = 60;   // the head turns to the street gently, never whips round
+  const ALIGNED_DEG = 1.5;                           // a step goes only when we look straight along it
+  let p = null, base = null, applied = null, steer = null, lastFrame = 0, dipEl = null, realSet, realGet;
   function onTheWay() { return walking && !ended && ROUTE && introShown && atStop === -1; }
   function frame() {
     requestAnimationFrame(frame);
     if (!p || !base || reduceMotion) return;
     const real = Date.now(), dt = lastFrame ? Math.min(100, real - lastFrame) : 0; lastFrame = real;
-    headT += dt;
-    // The head turns towards the way we walk continuously, a little in every frame, also during the step,
-    // instead of a quick turn just before each step (that read as a jolt to the left or right).
+    // Turn towards the next step a little in every frame, level the gaze, and settle exactly on it.
     if (steer !== null && onTheWay() && dt) {
       const d = ((steer - base.heading + 540) % 360) - 180, k = 1 - Math.exp(-dt / STEER_TAU_MS), lim = STEER_MAX_DEG_S * dt / 1000;
-      base = { heading: (base.heading + Math.max(-lim, Math.min(lim, d * k)) + 360) % 360, pitch: base.pitch * (1 - k) };
+      const move = Math.abs(d) < 0.3 ? d : Math.max(-lim, Math.min(lim, d * k));
+      base = { heading: (base.heading + move + 360) % 360, pitch: Math.abs(base.pitch) < 0.2 ? 0 : base.pitch * (1 - k) };
     }
-    const now = headT, s = now / 1000;
-    // 1. the gaze drifts: two slow waves, never repeating exactly
-    let h = DRIFT_DEG * (0.65 * Math.sin(s * 0.47) + 0.35 * Math.sin(s * 0.23 + 1.7));
-    let pt = DRIFT_PITCH * (0.6 * Math.sin(s * 0.37 + 0.6) + 0.4 * Math.sin(s * 0.17 + 2.1));
-    // 2. now and then a look to the side while walking on
-    if (onTheWay()) {
-      if (!nextGlance) nextGlance = now + between(GLANCE_EVERY_MS);
-      if (!glance && now > nextGlance) glance = { t0: now, deg: (Math.random() < 0.5 ? -1 : 1) * between(GLANCE_DEG) };
-    } else { nextGlance = 0; }
-    if (glance) {
-      const k = (now - glance.t0) / GLANCE_MS;
-      if (k >= 1 || (!onTheWay() && k < 0.2)) { glance = null; nextGlance = now + between(GLANCE_EVERY_MS); }
-      else h += glance.deg * (k < 0.3 ? ease(k / 0.3) : k < 0.6 ? 1 : 1 - ease((k - 0.6) / 0.4));
-    }
-    applied = { heading: (base.heading + h + 360) % 360, pitch: Math.max(-30, Math.min(30, base.pitch + pt)) };
-    realSet(applied);
+    if (!applied || applied.heading !== base.heading || applied.pitch !== base.pitch) { applied = { heading: base.heading, pitch: base.pitch }; realSet(applied); }
   }
   return {
     attach(pn) {
       p = pn;
       realSet = p.setPov.bind(p); realGet = p.getPov.bind(p);
       dipEl = document.createElement("div"); dipEl.className = "dip"; dipEl.setAttribute("aria-hidden", "true"); $("street").appendChild(dipEl);
-      // The walk code says where to look; the drift and glances are added on top here.
+      // The walk code says where to look; the steering happens here, frame by frame.
       p.setPov = (v) => { base = { heading: v.heading, pitch: v.pitch || 0 }; if (reduceMotion) realSet(base); };
       p.getPov = () => base ? { heading: base.heading, pitch: base.pitch } : realGet();
-      // Someone dragged the view (or Google turned it): follow them, keep the drift on top.
+      // Someone dragged the view (or Google turned it): follow them.
       p.addListener("pov_changed", () => {
         const r = realGet(); if (!applied || !base) return;
         if (angleDiff(r.heading, applied.heading) > 0.6 || Math.abs(r.pitch - applied.pitch) > 0.6) {
@@ -1438,8 +1415,17 @@ const Smooth = (() => {
       dipEl.dataset.on = "true";
       setTimeout(() => { p.setPano(id); setTimeout(() => { dipEl.dataset.on = "false"; }, 420); }, 260);
     },
-    // Where the walk wants to look; returns how far off we look now (degrees).
-    steerTo(h) { steer = h; return base ? angleDiff(base.heading, h) : 0; },
+    // Where the next step goes. Calls go() once we look straight along it, like a person who first faces
+    // the way and then clicks: every step then plays the same, straight-ahead move.
+    stepAlong(h, go) {
+      steer = h; const t0 = Date.now();
+      const check = () => {
+        if (!walking) return;
+        const ok = applied && angleDiff(applied.heading, h) <= ALIGNED_DEG && Math.abs(applied.pitch) < 0.5;
+        if (ok || Date.now() - t0 > 2500) go(); else setTimeout(check, 40);
+      };
+      check();
+    },
   };
 })();
 
@@ -1652,9 +1638,8 @@ function routeStep() {
   if (!link) { jump(here, want); return; }
   stepCount++;
   const heading = look !== null && angleDiff(look, link.heading) < 70 ? look : link.heading;
-  if (SMOOTH && !reduceMotion) {   // smoother walk: the head steers gently while we keep walking; only a real corner waits for the turn
-    const off = Smooth.steerTo(heading), go = () => { if (walking) (link.direct ? stepDirect(link) : moveTo(link)); };
-    if (off > 35) setTimeout(go, Math.min(1600, off * 30)); else go();
+  if (SMOOTH && !reduceMotion) {   // smoother walk: face exactly along the step, then step, so every step looks the same
+    Smooth.stepAlong(link.heading, () => (link.direct ? stepDirect(link) : moveTo(link)));
   }
   else if (SMOOTH) turnTo(heading, () => (link.direct ? stepDirect(link) : moveTo(link)), 600);
   else turnTo(heading, () => setTimeout(() => (link.direct ? stepDirect(link) : moveTo(link)), 150), 900);
