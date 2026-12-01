@@ -248,7 +248,9 @@ body.cinema #map { height: 200px; }
 .trackbar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: var(--sodium); transition: width 1.4s linear; }
 .trackbar .dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border-radius: 50%; background: rgba(10,13,18,.95); border: 2px solid rgba(255,255,255,.75); cursor: default; pointer-events: auto; }
 .trackbar .dot::before { content: ""; position: absolute; inset: -9px; }  /* 26px hit area for fingers */
-.trackbar .dot:hover, .trackbar .dot:focus-visible { border-color: var(--sodium); outline-offset: 4px; }
+.trackbar .dot:not(.go) { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 1.5px; border-color: rgba(255,255,255,.55); }  /* information only: small and quiet */
+.trackbar .dot.go { cursor: pointer; transition: transform .15s ease; }
+.trackbar .dot.go:hover, .trackbar .dot.go:focus-visible { border-color: var(--sodium); transform: scale(1.35); outline-offset: 4px; }
 .trackbar .dot[data-state="next"] { border-color: var(--sodium); }
 .frame .stop-tip { z-index: 8; }
 .frame #stopLabel { left: 60px; max-width: calc(100% - 76px); }
@@ -1224,8 +1226,11 @@ function renderBar() {
     rail.querySelectorAll(".dot").forEach((d) => d.remove());
     st.forEach((s, i) => {
       if (!s.name) return;
+      // A stop with a checked viewpoint: the dot is a button, a click takes you there. Without one the dot only
+      // informs (hover / focus / tap shows what the stop is), and it doesn't look like a button.
       const d = document.createElement("button"); d.type = "button"; d.className = "dot"; d.dataset.i = i;
-      d.addEventListener("click", () => showTip(d, i));   // the line only informs: a tap shows what the stop is, nothing jumps
+      if (s.view) { d.classList.add("go"); d.addEventListener("click", () => teleportTo(i)); }
+      else d.addEventListener("click", () => showTip(d, i));
       d.addEventListener("mouseenter", () => showTip(d, i)); d.addEventListener("mouseleave", hideTip);
       d.addEventListener("focus", () => showTip(d, i)); d.addEventListener("blur", hideTip);
       rail.appendChild(d);
@@ -1235,7 +1240,7 @@ function renderBar() {
   rail.querySelectorAll(".dot").forEach((d, k) => {
     const i = Number(d.dataset.i), stt = i === nextI ? "next" : stopState(i);
     d.style.left = (100 * cum[i] / total) + "%"; d.dataset.state = stt;
-    d.setAttribute("aria-label", "Stop " + (k + 1) + " of " + named + ": " + st[i].name + (stt === "here" ? ", you are here" : stt === "done" ? ", visited" : stt === "missed" ? ", skipped" : stt === "next" ? ", walking there now" : ", ahead"));
+    d.setAttribute("aria-label", "Stop " + (k + 1) + " of " + named + ": " + st[i].name + (stt === "here" ? ", you are here" : stt === "done" ? ", visited" : stt === "missed" ? ", skipped" : stt === "next" ? ", walking there now" : ", ahead") + (st[i].view && stt !== "here" ? ". Go there" : ""));
     if (stt === "here") d.setAttribute("aria-current", "location"); else if (stt === "next") d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current");
   });
   let done;
@@ -1270,14 +1275,42 @@ function showTip(dot, i) {
   const about = (t && t.text) || (story ? story.split(/(?<=[.!?])\s/)[0] : "");
   tip.children[1].textContent = about.length > 160 ? about.slice(0, 160).replace(/\s+\S*$/, "") + "…" : about;
   const stt = stopState(i);
-  tip.children[2].textContent = stt === "here" ? "You are here" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : stt === "next" ? "Walking there now" : "";
+  tip.children[2].textContent = stt === "here" ? "You are here" : st.view ? "Click to go there" : stt === "done" ? "Visited" : stt === "missed" ? "Skipped: the streets didn't lead there" : stt === "next" ? "Walking there now" : "";
   tip.dataset.for = String(i); tip.hidden = false; $("date").classList.add("away");
   const box = $("stopTip").parentElement.getBoundingClientRect(), r = dot.getBoundingClientRect();
   const w = tip.offsetWidth, x = Math.max(8, Math.min(box.width - w - 8, r.left - box.left + r.width / 2 - w / 2));
   tip.style.left = x + "px"; tip.style.top = (r.bottom - box.top + 6) + "px";
 }
 function hideTip() { const t = $("stopTip"); if (t) { t.hidden = true; t.dataset.for = ""; } $("date").classList.remove("away"); }
-/* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. */
+/* Click a stop's dot (only stops with a checked viewpoint): a short dip to dark, and we stand at that stop's
+   viewpoint looking at the place, with its story. The walk then goes on from there to the next stop. */
+let teleTok = 0;
+function teleportTo(i) {
+  const stop = ROUTE && ROUTE.stops[i];
+  if (!stop || !stop.view || !pano || entryPending || i === atStop) return;
+  hideTip();
+  const tok = ++teleTok, black = $("blackout");
+  clearTimeout(tick); cancelAnimationFrame(turnAnim); cancelCountdown();
+  if (titleOn) { closeTitleCard(true); introShown = true; quietRadio = false; if (!audio.paused) fadeVolume(userVol(), reduceMotion ? 0 : 2500); }
+  introShown = true; ended = false;
+  const dip = reduceMotion ? 0 : TELEPORT_DIP_MS;
+  black.style.transition = "opacity " + dip + "ms ease"; black.dataset.on = "true";
+  setTimeout(() => {
+    if (tok !== teleTok || !ROUTE || ROUTE.stops[i] !== stop) return;
+    cameFrom = null; cutTo(stop.view.pano); pano.setPov({ heading: stop.view.heading, pitch: stop.view.pitch || 0 });
+    for (const m of [...missed]) if (m >= i) missed.delete(m);
+    wpIndex = i + 1; atStop = i; ffTo = -1; legBest = 0; wpBest = Infinity; wpStall = 0; hops = 0; planWait = 0; replans = 0; offSteps = 0;
+    renderProgress(); mapStops();
+    if (wpIndex < ROUTE.stops.length) planAhead(wpIndex, stop.view.pano);   // the walk goes on from here
+    setTimeout(() => { if (tok === teleTok) { black.dataset.on = "false"; setTimeout(() => { black.style.transition = ""; }, dip + 50); } }, reduceMotion ? 0 : 450);
+    if (!walking) { if (!wantRadio && !counters.note && counters.pano <= 1) { wantRadio = true; radioFails = 0; startRadio(); } }
+    showStop(stop, stop);
+    setWalkUI(true, "Stop " + ROUTE.stops.filter((s, j) => s.name && j <= i).length + " of " + ROUTE.stops.filter((s) => s.name).length);
+    const ms = ROUTE.lookMs; lookAtStop(stop.view, ms); schedule(ms + 900);
+  }, dip);
+}
+const TELEPORT_DIP_MS = 450;
+/* Click a stop ahead on the line: walk there with quick steps (no teleport), then look around as usual. (Unused.) */
 function fastForward(i) {
   if (!ROUTE || i < wpIndex || i === atStop) return;
   ffTo = i; cancelAnimationFrame(turnAnim); $("caption").hidden = true;
