@@ -75,10 +75,9 @@ body.cinema .panel { align-self: center; }
 .sv[data-active="false"] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sv { transition: opacity .3s linear; } }
 /* Smoother walk (?smooth=1): Google's arrows stay clickable for the walk but are not drawn over the street,
-   and a short dip to dark instead of a hard cut when we have to switch photos directly (a gap in the photos). */
+   no dip to dark (tried, removed 1.12). */
 body.smooth #street [class*="sv-links-control"] { opacity: 0; }
-.dip { position: absolute; inset: 0; z-index: 2; background: #0b0e13; opacity: 0; pointer-events: none; transition: opacity .26s ease; }
-.dip[data-on="true"] { opacity: .82; }
+
 .veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
 .veil strong { font: 500 18px/1.3 var(--font-display); }
 .veil p { margin: 0; color: var(--haze); max-width: 44ch; }
@@ -1331,8 +1330,14 @@ function moveTo(link) {
   const links = pano.getLinks() || [];
   const arrows = [...$("street").querySelectorAll('[role="button"][aria-label^="Go "]')];
   const idx = links.findIndex((l) => l.pano === link.pano);
-  const arrow = arrows.length === links.length ? arrows[idx] : null;
-  if (!arrow && SMOOTH) { cutTo(link.pano); return; }   // smoother walk: no arrow to press, so no waiting
+  let arrow = arrows.length === links.length ? arrows[idx] : null;
+  if (!arrow && SMOOTH && arrows.length) {   // Google drew a different number of arrows: find ours by its direction
+    const want = link.heading - pano.getPov().heading;
+    let bestD = 25;
+    arrows.forEach((a) => { const m = /rotate\(([-\d.]+)\)/.exec(a.getAttribute("transform") || ""); if (!m) return;
+      const d = angleDiff(Number(m[1]), want); if (d < bestD) { bestD = d; arrow = a; } });
+  }
+  if (!arrow && SMOOTH) { cutTo(link.pano); return; }   // smoother walk: still no arrow to press, so no waiting
   if (arrow) {
     // Press Google's own arrow, exactly where a person would click, so Street View plays its real walking transition.
     SlowMo.during(1300);
@@ -1368,14 +1373,15 @@ function pushForward(done, ms = PUSH_MS) {
      looking round happens at the stops;
    - brisker steps, with more time at the stops, so a walk still takes about 10 minutes;
    - Google's arrows and road labels are not drawn over the street;
-   - a switch with no walking transition (a gap in the photos) dips softly to dark instead of a hard cut;
+   - if Google draws a different number of arrows than it lists links, the right arrow is found by its direction,
+     so the step still plays Google's walking move instead of a plain switch;
    - the way is planned through photos taken on the same day where possible.
    Only Google's own camera is moved; no images are copied, altered or stored, and no extra Street View views
-   are loaded. With reduced motion: plain turns as before; dips stay (a fade). */
+   are loaded. With reduced motion: plain turns as before. */
 const Smooth = (() => {
   const STEER_TAU_MS = 500, STEER_MAX_DEG_S = 60;   // the head turns to the street gently, never whips round
   const ALIGNED_DEG = 1.5;                           // a step goes only when we look straight along it
-  let p = null, base = null, applied = null, steer = null, lastFrame = 0, dipEl = null, realSet, realGet;
+  let p = null, base = null, applied = null, steer = null, lastFrame = 0, realSet, realGet;
   function onTheWay() { return walking && !ended && ROUTE && introShown && atStop === -1; }
   function frame() {
     requestAnimationFrame(frame);
@@ -1393,7 +1399,6 @@ const Smooth = (() => {
     attach(pn) {
       p = pn;
       realSet = p.setPov.bind(p); realGet = p.getPov.bind(p);
-      dipEl = document.createElement("div"); dipEl.className = "dip"; dipEl.setAttribute("aria-hidden", "true"); $("street").appendChild(dipEl);
       // The walk code says where to look; the steering happens here, frame by frame.
       p.setPov = (v) => { base = { heading: v.heading, pitch: v.pitch || 0 }; if (reduceMotion) realSet(base); };
       p.getPov = () => base ? { heading: base.heading, pitch: base.pitch } : realGet();
@@ -1409,12 +1414,8 @@ const Smooth = (() => {
       requestAnimationFrame(frame);
     },
     // A switch with no walking transition (Google calls setPano itself for its arrows, so only our own
-    // direct switches come here): dip to dark, switch, come back.
-    cutTo(id) {
-      if (!walking || p.getPano() === id) { p.setPano(id); return; }
-      dipEl.dataset.on = "true";
-      setTimeout(() => { p.setPano(id); setTimeout(() => { dipEl.dataset.on = "false"; }, 420); }, 260);
-    },
+    // direct switches come here).
+    cutTo(id) { p.setPano(id); },   // no dip to dark any more (Paweł, 1.12: not needed); a plain switch
     // Where the next step goes. Calls go() once we look straight along it, like a person who first faces
     // the way and then clicks: every step then plays the same, straight-ahead move.
     stepAlong(h, go) {
@@ -1649,7 +1650,7 @@ function routeStep() {
 }
 /* A step to a photo that has no arrow here (Google's arrows and its photo links don't always match,
    or the plan bridges a gap in the photos): switch to it directly. */
-/* Switch photos directly (no walking transition from Google). The smoother walk dips softly to dark instead of a hard cut. */
+/* Switch photos directly (no walking transition from Google). */
 function cutTo(id) { if (SMOOTH && panoA) Smooth.cutTo(id); else pano.setPano(id); }
 function stepDirect(link) { cameFrom = pano.getPano(); bump("jump"); cutTo(link.pano); }
 
