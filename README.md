@@ -28,18 +28,18 @@ Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” lo
 
 ## Próba: płynniejszy spacer (`?smooth=1`, od 30.11)
 
-Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; bez tego wszystko działa po staremu, żeby dało się porównać. Street View to osobne zdjęcia co kilka metrów, więc filmu z tego nie będzie; męczy przede wszystkim rytm „obrót, bezruch, skok, bezruch” (pomiar: ok. 70% czasu obraz stał). W próbie kamera nigdy nie stoi:
+Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; bez tego wszystko działa po staremu, żeby dało się porównać. Street View to osobne zdjęcia co kilka metrów, więc skoki zostają. Paweł (1.12): „skoki są i będą, ale niech będą równe”, jak przy ręcznym klikaniu w punkt prosto przed sobą. Stan po 1.12:
 
-- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°), także w trakcie kroku (1.12: usunięty „najazd” zoomem, bo jego cofanie dawało skok przy każdym kroku);
-- głowa skręca w stronę marszu płynnie i bez przerwy (maks. 28°/s), zamiast szybkiego obrotu tuż przed każdym krokiem (1.12, Paweł: „skok w lewo lub prawo”); tylko na prawdziwym rogu (>35°) krok czeka chwilę na obrót;
-- szybsze kroki między przystankami (1.12, Paweł: „dla zabicia nudy”): bez pauzy na obrót, przejście Google zwolnione mniej (0,75 zamiast 0,6), odstęp kroku ×0,72 (min. 2,3 s); dłuższe postoje na przystankach, żeby spacer dalej trwał ok. 10 min;
-- między przystankami co 16–26 s spojrzenie w bok (22–38°, ok. 6,5 s) bez zatrzymywania się;
-- strzałki Google i nazwy ulic malowane na jezdni są niewidoczne (strzałki dalej działają);
-- przełączenie zdjęcia bez przejścia Google (luka w zdjęciach) = krótkie przyciemnienie zamiast twardego cięcia;
-- lekka „filmowa” korekta samego zdjęcia (bez logo i atrybucji) i delikatna winieta;
-- planowanie trasy karze zmianę daty zdjęć między krokami (lato/zima, inne światło). W Gliwicach nic nie zmieniło: zostają dwa krótkie odcinki starszych zdjęć (2022, 2024), bo innej drogi nie ma.
+- przed każdym krokiem głowa płynnie (bez szarpnięcia, maks. 60°/s) obraca się dokładnie wzdłuż kroku i poziomo; krok rusza dopiero wtedy, więc każdy krok to ten sam ruch prosto przed siebie;
+- bez dodatkowego dryfu wzroku i spojrzeń w bok w marszu (przez nie każdy krok zaczynał się z innego kąta); rozglądanie się zostaje na przystankach;
+- szybsze kroki (odstęp ×0,72, min. 2,3 s; przejście Google zwolnione 0,75 zamiast 0,6), dłuższe postoje (do 32 s), żeby spacer dalej trwał ok. 10 min;
+- strzałki Google i nazwy ulic na jezdni są niewidoczne (strzałki dalej działają);
+- przełączenie zdjęcia bez przejścia Google (luka w zdjęciach, brak strzałki) = krótkie przyciemnienie zamiast twardego cięcia i bez 2,5 s czekania;
+- planowanie trasy karze zmianę daty zdjęć między krokami.
 
-Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: bez dryfu i spojrzeń (zostaje przyciemnienie). Do sprawdzenia przed włączeniem dla wszystkich: czy korekta kolorów zdjęć jest zgodna z warunkami Google (łatwo ją wyłączyć jedną linią CSS).
+Wypróbowane i wycofane: wolny „najazd” zoomem między krokami (jego cofanie dawało skok), korekta kolorów i winieta (przyciemniały obraz, a zmiana wyglądu zdjęć Google to szara strefa w warunkach).
+
+Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: zwykłe obroty jak dotąd, przyciemnienie zostaje.
 
 ## Pliki
 
