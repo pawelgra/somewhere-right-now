@@ -30,15 +30,15 @@ Losowanie jest rozdzielone wg trybu: w spacerze „Take me on another walk” lo
 
 Tylko z `?smooth=1` w adresie, np. `index.html?walk=gliwice-oldtown&smooth=1`; bez tego wszystko działa po staremu, żeby dało się porównać. Street View to osobne zdjęcia co kilka metrów, więc filmu z tego nie będzie; męczy przede wszystkim rytm „obrót, bezruch, skok, bezruch” (pomiar: ok. 70% czasu obraz stał). W próbie kamera nigdy nie stoi:
 
-- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°), także w trakcie kroku;
-- między krokami widok powoli „najeżdża” do przodu (zoom Street View 1 → 1,22), a krok Google tylko kontynuuje ten ruch; zoom wraca w trakcie przejścia;
+- wzrok cały czas lekko dryfuje (dwie wolne fale, ±3°); w trakcie samego kroku Google kamera jest nietknięta, a dryf wraca dokładnie tam, gdzie stanął (1.12: usunięty „najazd” zoomem, bo jego cofanie dawało skok przy każdym kroku);
+- szybsze kroki między przystankami (1.12, Paweł: „dla zabicia nudy”): obrót i krok jednym ruchem, przejście Google zwolnione mniej (0,75 zamiast 0,6), odstęp kroku ×0,72 (min. 2,3 s); dłuższe postoje na przystankach, żeby spacer dalej trwał ok. 10 min;
 - między przystankami co 16–26 s spojrzenie w bok (22–38°, ok. 6,5 s) bez zatrzymywania się;
 - strzałki Google i nazwy ulic malowane na jezdni są niewidoczne (strzałki dalej działają);
 - przełączenie zdjęcia bez przejścia Google (luka w zdjęciach) = krótkie przyciemnienie zamiast twardego cięcia;
 - lekka „filmowa” korekta samego zdjęcia (bez logo i atrybucji) i delikatna winieta;
 - planowanie trasy karze zmianę daty zdjęć między krokami (lato/zima, inne światło). W Gliwicach nic nie zmieniło: zostają dwa krótkie odcinki starszych zdjęć (2022, 2024), bo innej drogi nie ma.
 
-Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: bez dryfu, najazdu i spojrzeń (zostaje przyciemnienie). Do sprawdzenia przed włączeniem dla wszystkich: czy korekta kolorów zdjęć jest zgodna z warunkami Google (łatwo ją wyłączyć jedną linią CSS).
+Bez dodatkowych wywołań Google, nic nie jest zapisywane. Przy prefers-reduced-motion: bez dryfu i spojrzeń (zostaje przyciemnienie). Do sprawdzenia przed włączeniem dla wszystkich: czy korekta kolorów zdjęć jest zgodna z warunkami Google (łatwo ją wyłączyć jedną linią CSS).
 
 ## Pliki
 
