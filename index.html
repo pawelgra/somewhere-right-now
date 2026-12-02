@@ -9,14 +9,14 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: the street is the window, the panel is the place's voice.
    Our labels sit BELOW the street view, never on top: Google's logo and credits must stay visible. */
 :root {
   --night: #0a0d12; --dusk: #121821; --line: #232c38;
   --fog: #e8ecf0; --haze: #9aa6b4; --sodium: #f4b860; --signal: #ff5a4e;
-  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-display: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --radius: 14px;
@@ -37,8 +37,8 @@ a:hover { color: var(--sodium); }
   max-width: 1440px; margin: 0 auto;
 }
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.brand { font: 500 17px/1 var(--font-display); letter-spacing: -0.01em; margin: 0; }
-.brand span { color: var(--haze); font-weight: 300; }
+.brand { font: 500 19px/1 var(--font-display); margin: 0; }
+.brand span { color: var(--haze); font-weight: 400; font-style: italic; }
 .proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin: 0; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
@@ -81,7 +81,7 @@ body.cinema .panel { align-self: center; }
 body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 
 .veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
-.veil strong { font: 500 18px/1.3 var(--font-display); }
+.veil strong { font: 500 20px/1.3 var(--font-display); }
 .veil p { margin: 0; color: var(--haze); max-width: 44ch; }
 .veil form { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 .veil input { min-width: 0; width: min(340px, 100%); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--night); color: var(--fog); font: 400 13px/1.2 var(--font-data); }
@@ -89,7 +89,7 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 /* Under the street: what you see, and when the photo was taken */
 /* Under the street: city, country as a tag, the street itself quieter. */
 .street-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
-.here-city { font: 500 18px/1.2 var(--font-display); color: var(--fog); letter-spacing: -0.01em; }
+.here-city { font: 500 21px/1.2 var(--font-display); color: var(--fog); }
 .street-meta .here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .country { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze);
   border: 1px solid #3a4656; border-radius: 999px; padding: 3px 7px 2px; white-space: nowrap; }
@@ -121,13 +121,13 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
   box-shadow: 0 10px 30px rgba(0,0,0,.4); backdrop-filter: blur(6px); color: #fff;
   transform: translateX(-50%); transition: opacity .6s ease, transform .6s ease; }
 .caption[data-on="false"] { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
-.caption h3 { font: 600 16px/1.25 var(--font-display); margin: 0 0 4px; }
+.caption h3 { font: 700 19px/1.2 var(--font-display); margin: 0 0 4px; }
 .caption p { margin: 0; color: #d3dae2; font-size: 14px; line-height: 1.5; }
 .caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .caption .src a { color: #fff; }
 .caption .next-walk { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--sodium); color: #1a1206; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .caption.small { width: auto; max-width: min(520px, calc(100% - 40px)); padding: 8px 12px; }
-.caption.small h3 { font-size: 14px; }
+.caption.small h3 { font-size: 16px; }
 .caption.small p { font-size: 13px; }
 /* Phone: the street is small, so the words go just below it instead of over it. */
 @media (max-width: 600px) {
@@ -145,7 +145,7 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 .panel { display: grid; gap: 22px; min-width: 0; }
 .where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--haze); margin: 0 0 10px; }
 .where { position: relative; }
-.where h2 { font: 600 clamp(22px, 2.4vw, 30px)/1.08 var(--font-display); letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+.where h2 { font: 700 clamp(25px, 2.7vw, 34px)/1.08 var(--font-display); letter-spacing: -0.005em; margin: 0; text-wrap: balance; }
 .where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
 .now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
 /* Time and weather stay, with their icons, but quieter than the story and the radio. */
@@ -231,7 +231,7 @@ body.cinema #map { height: 200px; }
 /* Recommended walks under the street: 3–4 wide cards, photo on top, the whole title, city with its country tag, length. */
 .elsewhere { margin-top: 22px; display: grid; gap: 10px; }
 .elsewhere-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.elsewhere-head h2 { margin: 0; font: 500 18px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.elsewhere-head h2 { margin: 0; font: 500 21px/1.2 var(--font-display); }
 .link-btn { background: none; border: 0; padding: 6px 0; min-height: 32px; color: var(--haze); font: 500 13px/1 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #3a4656; }
 .link-btn:hover { color: var(--fog); text-decoration-color: currentColor; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -282,7 +282,7 @@ body.cinema #map { height: 200px; }
 .upnext { position: absolute; top: 24px; right: 12px; z-index: 6; width: min(300px, calc(100% - 72px)); padding: 12px 14px; border-radius: 12px; background: rgba(11,14,19,.88); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
 .frame:has(.cam:not([hidden])) .upnext { right: auto; left: 60px; }
 .upnext .lbl { margin: 0 0 6px; font: 500 10px/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--haze); }
-.upnext b { display: block; font: 600 15px/1.25 var(--font-display); }
+.upnext b { display: block; font: 700 17px/1.2 var(--font-display); }
 .upnext small { display: block; margin-top: 2px; font-size: 12px; color: var(--haze); }
 .upnext .count { margin: 8px 0 0; font: 400 12px/1.3 var(--font-data); color: var(--fog); font-variant-numeric: tabular-nums; }
 .upnext .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -294,11 +294,11 @@ body.cinema #map { height: 200px; }
 /* Title card before every walk: like the opening of a TV programme, on the first street photo, dimmed.
    The bottom of the picture stays clear, so Google's logo and credits remain visible. */
 .frame { container-type: inline-size; }
-.titlecard { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; overflow: auto; padding: 64px clamp(24px, 6%, 72px) 52px;
+.titlecard { position: absolute; inset: 0; z-index: 6; display: flex; align-items: flex-start; overflow: auto; padding: 64px clamp(24px, 6%, 72px) 52px;
   background: linear-gradient(to top, rgba(7,9,13,0) 0, rgba(7,9,13,.5) 40px, rgba(7,9,13,.8) 46%, rgba(7,9,13,.66) 100%);
   opacity: 0; transition: opacity 1.4s ease; }
 .titlecard[data-on="true"] { opacity: 1; }
-.tc-inner { max-width: 760px; display: grid; gap: 16px; }
+.tc-inner { max-width: 760px; display: grid; gap: 16px; margin: auto 0; }   /* auto margins centre it, but never push it above the top */
 .tc-kicker, .tc-title, .tc-about, .tc-foot { opacity: 0; transform: translateY(10px); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); }
 .titlecard[data-on="true"] :is(.tc-kicker, .tc-title, .tc-about, .tc-foot) { opacity: 1; transform: none; }
 .titlecard[data-on="true"] .tc-kicker { transition-delay: .6s; }
@@ -308,7 +308,7 @@ body.cinema #map { height: 200px; }
 .tc-kicker { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: 400 13px/1.3 var(--font-data); color: rgba(232,236,240,.75); }
 .tc-kicker .tc-city { font: 500 15px/1.2 var(--font-body); color: var(--fog); }
 .tc-kicker .country { color: rgba(232,236,240,.8); border-color: rgba(232,236,240,.35); }
-.tc-title { margin: 0; font: 600 clamp(30px, 5.2cqi, 58px)/1.02 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.tc-title { margin: 0; font: 700 clamp(30px, 5.2cqi, 58px)/1.0 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
 .tc-title span { display: block; }
 .tc-title .tc-to { color: rgba(232,236,240,.82); }
 .tc-about { margin: 0; max-width: 56ch; font-size: 16px; line-height: 1.55; color: rgba(232,236,240,.88); text-shadow: 0 1px 12px rgba(0,0,0,.6); }
@@ -333,8 +333,8 @@ body.cinema #map { height: 200px; }
 .frame:has(.titlecard:not([hidden])) :is(.trackbar, #stopLabel, #hud) { visibility: hidden; }
 .frame:has(.titlecard:not([hidden])) .fs-icon { z-index: 7; }   /* cinema mode stays at hand */
 @container (max-width: 620px) {
-  .titlecard { padding: 56px 20px 44px; align-items: flex-end; }
-  .tc-inner { gap: 12px; }
+  .titlecard { padding: 76px 20px 44px; }
+  .tc-inner { gap: 12px; margin: auto 0 0; }
   .tc-about { font-size: 14px; }
   .tc-stops { flex-wrap: wrap; gap: 4px 0; }
   .tc-stops li, .tc-stops li:last-child { flex: 0 1 auto; max-width: none; padding: 0 0 0 0; }
