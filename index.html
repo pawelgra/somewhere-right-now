@@ -124,6 +124,13 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 .caption p { margin: 0; color: #d3dae2; font-size: 14px; line-height: 1.5; }
 .caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .caption .src a { color: #fff; }
+/* Close (X): the plate goes away for this stop only; the next stop shows its own as usual. */
+.caption .cap-close { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: 999px; background: transparent; color: #c3ccd6; cursor: pointer; }
+.caption .cap-close:hover { background: rgba(255,255,255,.12); color: #fff; }
+.caption .cap-close:focus-visible { outline-offset: 0; }
+.caption .cap-close svg { width: 16px; height: 16px; }
+.caption h3 { padding-right: 30px; }
 .caption .next-walk { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--sodium); color: #1a1206; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .caption.small { width: auto; max-width: min(520px, calc(100% - 40px)); padding: 8px 12px; }
 .caption.small h3 { font-size: 14px; }
@@ -136,6 +143,9 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
   .caption p { color: var(--haze); }
   .caption .src a { color: var(--fog); }
   .caption.small { max-width: none; }
+  .caption { position: relative; left: auto; }
+  .caption .cap-close { top: 0; right: 0; width: 44px; height: 44px; color: var(--haze); }   /* a full-size touch target */
+  .caption .cap-close:hover { background: rgba(255,255,255,.08); color: var(--fog); }
 }
 @media (prefers-reduced-motion: reduce) { .caption, .caption[data-on="false"] { transition: none; } }
 .shot:has(.caption[data-on="true"]) .check-box { bottom: auto; top: 64px; }   /* ?check tool: out of the way of the plate */
@@ -417,10 +427,15 @@ body.cinema #map { height: 200px; }
         </div>
       </div>
       <!-- The guide's words at a stop: on the street, low and narrow (on a phone, just below it). -->
-      <div class="caption" id="caption" data-on="false" hidden aria-live="polite">
+      <div class="caption" id="caption" data-on="false" hidden>
+        <button class="cap-close" id="capClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div aria-live="polite">
         <h3 id="capTitle"></h3>
         <p id="capText"></p>
         <p class="src" id="capSrc"></p>
+        </div>
       </div>
       </div>
 
@@ -1596,6 +1611,9 @@ function hideCaption(now) {
   if (c.contains(document.activeElement)) document.activeElement.blur();
   captionTimer = setTimeout(() => { c.hidden = true; }, now ? 0 : (reduceMotion ? 0 : 650));
 }
+/* X on the plate (or Esc while in it): hide it now. Nothing brings it back for this stop or note. */
+$("capClose").addEventListener("click", () => { clearTimeout(noteTimer); hideCaption(); });
+$("caption").addEventListener("keydown", (e) => { if (e.key === "Escape") { clearTimeout(noteTimer); hideCaption(); } });
 function showNote(n, here) {
   clearTimeout(noteTimer); $("caption").classList.remove("small");
   $("capTitle").textContent = n.title; $("capText").textContent = n.text;
