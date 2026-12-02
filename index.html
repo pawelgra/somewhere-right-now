@@ -7,25 +7,24 @@
 <meta name="description" content="Prototype: wander the streets of a random city while its local radio plays live.">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: the street is the window, the panel is the place's voice.
    Our labels sit BELOW the street view, never on top: Google's logo and credits must stay visible. */
 :root {
   --night: #0a0d12; --dusk: #121821; --line: #232c38;
   --fog: #e8ecf0; --haze: #9aa6b4; --sodium: #f4b860; --signal: #ff5a4e;
-  --font-display: "Alegreya Sans", "Gill Sans", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* One plain typeface: the device's own system font (San Francisco on Apple, Segoe UI on Windows, Roboto on Android).
+     Nothing to download. --font-data stays as a name for small labels and numbers, but it is the same face. */
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-data: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius: 14px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--night); color: var(--fog); font: 400 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--night); color: var(--fog); font: 400 15px/1.55 var(--font-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 a { color: var(--fog); text-underline-offset: 3px; }
 a:hover { color: var(--sodium); }
 :focus-visible { outline: 2px solid var(--sodium); outline-offset: 3px; border-radius: 6px; }
@@ -37,9 +36,9 @@ a:hover { color: var(--sodium); }
   max-width: 1440px; margin: 0 auto;
 }
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.brand { font: 500 19px/1 var(--font-display); margin: 0; }
-.brand span { color: var(--haze); font-weight: 400; font-style: italic; }
-.proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin: 0; }
+.brand { font: 600 17px/1 var(--font-display); margin: 0; }
+.brand span { color: var(--haze); font-weight: 400; }
+.proto { font: 400 11px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); margin: 0; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
 @media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
@@ -81,7 +80,7 @@ body.cinema .panel { align-self: center; }
 body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 
 .veil { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; background: radial-gradient(120% 90% at 50% 100%, #1a2230 0%, var(--dusk) 60%); }
-.veil strong { font: 500 20px/1.3 var(--font-display); }
+.veil strong { font: 600 18px/1.3 var(--font-display); }
 .veil p { margin: 0; color: var(--haze); max-width: 44ch; }
 .veil form { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 .veil input { min-width: 0; width: min(340px, 100%); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--night); color: var(--fog); font: 400 13px/1.2 var(--font-data); }
@@ -89,9 +88,9 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 /* Under the street: what you see, and when the photo was taken */
 /* Under the street: city, country as a tag, the street itself quieter. */
 .street-meta { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--haze); }
-.here-city { font: 500 21px/1.2 var(--font-display); color: var(--fog); }
+.here-city { font: 600 18px/1.2 var(--font-display); color: var(--fog); }
 .street-meta .here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.country { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze);
+.country { font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze);
   border: 1px solid #3a4656; border-radius: 999px; padding: 3px 7px 2px; white-space: nowrap; }
 /* When the street photo was taken: a quiet note in the corner of the picture. */
 .photo-date { position: absolute; top: 28px; right: 10px; z-index: 4; padding: 5px 9px; border-radius: 999px; background: rgba(11,14,19,.55); color: rgba(255,255,255,.82);
@@ -121,13 +120,13 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
   box-shadow: 0 10px 30px rgba(0,0,0,.4); backdrop-filter: blur(6px); color: #fff;
   transform: translateX(-50%); transition: opacity .6s ease, transform .6s ease; }
 .caption[data-on="false"] { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
-.caption h3 { font: 700 19px/1.2 var(--font-display); margin: 0 0 4px; }
+.caption h3 { font: 600 16px/1.25 var(--font-display); margin: 0 0 4px; }
 .caption p { margin: 0; color: #d3dae2; font-size: 14px; line-height: 1.5; }
 .caption .src { margin-top: 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .caption .src a { color: #fff; }
 .caption .next-walk { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--sodium); color: #1a1206; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .caption.small { width: auto; max-width: min(520px, calc(100% - 40px)); padding: 8px 12px; }
-.caption.small h3 { font-size: 16px; }
+.caption.small h3 { font-size: 14px; }
 .caption.small p { font-size: 13px; }
 /* Phone: the street is small, so the words go just below it instead of over it. */
 @media (max-width: 600px) {
@@ -143,9 +142,9 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 
 /* Panel */
 .panel { display: grid; gap: 22px; min-width: 0; }
-.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--haze); margin: 0 0 10px; }
+.where .eyebrow { font: 500 11px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); margin: 0 0 10px; }
 .where { position: relative; }
-.where h2 { font: 700 clamp(25px, 2.7vw, 34px)/1.08 var(--font-display); letter-spacing: -0.005em; margin: 0; text-wrap: balance; }
+.where h2 { font: 600 clamp(22px, 2.3vw, 28px)/1.15 var(--font-display); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
 .where .line { margin: 12px 0 0; color: var(--haze); max-width: 38ch; }
 .now { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
 /* Time and weather stay, with their icons, but quieter than the story and the radio. */
@@ -153,8 +152,8 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 /* A small line icon in the corner of each box: day or night, and the sky right now. Decorative; the text says the same. */
 .now-icon { position: absolute; top: 11px; right: 12px; width: 22px; height: 22px; color: var(--sodium); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .now-icon:empty { display: none; }
-.now dt { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); margin-bottom: 7px; }
-.now dd { margin: 0; font: 400 20px/1.1 var(--font-data); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.now dt { font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); margin-bottom: 7px; }
+.now dd { margin: 0; font: 500 20px/1.1 var(--font-data); font-variant-numeric: tabular-nums; }
 .now dd small { display: block; margin-top: 4px; font: 400 12px/1.3 var(--font-body); color: var(--haze); letter-spacing: 0; }
 
 .radio { display: grid; gap: 14px; padding: 18px; border-radius: var(--radius); background: var(--dusk); border: 1px solid var(--line); }
@@ -164,7 +163,7 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 .station { min-width: 0; }
 .station .name { font: 600 16px/1.25 var(--font-body); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .station .about { font-size: 13px; color: var(--haze); margin: 2px 0 0; }
-.live { display: inline-flex; align-items: center; gap: 6px; font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fog); }
+.live { display: inline-flex; align-items: center; gap: 6px; font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fog); }
 .live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--haze); }
 .radio[data-playing="true"] .live .dot { background: var(--signal); }
 .status { font: 400 12px/1.4 var(--font-data); color: var(--haze); min-height: 1.4em; margin: 0; }
@@ -178,7 +177,7 @@ body.smooth #street [class*="sv-links-control"] { opacity: 0; }
 .vol input { width: 100%; accent-color: var(--sodium); min-height: 24px; }
 
 .mapbox { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--dusk); }
-.mapbox summary { cursor: pointer; padding: 10px 14px; font: 500 11px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze); list-style: none; }
+.mapbox summary { cursor: pointer; padding: 10px 14px; font: 500 11px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); list-style: none; }
 .mapbox summary::-webkit-details-marker { display: none; }
 .mapbox summary::after { content: " ▾"; }
 .mapbox:not([open]) summary::after { content: " ▸"; }
@@ -193,7 +192,7 @@ body.cinema #map { height: 200px; }
 .stop-tip span { display: block; font-size: 13px; line-height: 1.4; color: var(--haze); }
 .stop-tip span:empty, .stop-tip small:empty { display: none; }
 .photo-date.away { visibility: hidden; }   /* make room for a stop's tooltip */
-.stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; color: var(--haze); }
+.stop-tip small { display: block; margin-top: 6px; font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); }
 .route-stops { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: st; }
 .route-stops li { position: relative; padding: 3px 0 3px 26px; font-size: 14px; color: var(--haze); counter-increment: st; }
 .route-stops li::before { content: counter(st); position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); font: 500 10px/18px var(--font-data); text-align: center; }
@@ -213,7 +212,7 @@ body.cinema #map { height: 200px; }
 .picker-intro { margin: 4px 10px 6px; font-size: 13px; line-height: 1.45; color: var(--haze); }
 .picker-pop[hidden] { display: none; }
 .picker-list { list-style: none; margin: 0; padding: 0; outline: none; overflow: auto; flex: 1; min-height: 0; }
-.picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.14em; text-transform: uppercase; color: var(--haze); padding: 12px 10px 6px; }
+.picker-list .grp { font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); padding: 12px 10px 6px; }
 .picker-list [role="option"] { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 10px; border-radius: 9px; cursor: pointer; }
 .picker-list [role="option"] small { font: 400 12px/1.2 var(--font-data); color: var(--haze); white-space: nowrap; }
 .picker-list [role="option"][aria-selected="true"], .picker-list [role="option"]:hover { background: #26303d; }
@@ -222,7 +221,7 @@ body.cinema #map { height: 200px; }
 .picker-list .opt-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .picker-list .opt-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .picker-list .opt-city { font-weight: 500; }
-.picker-list .country { font: 500 10px/1 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--haze);
+.picker-list .country { font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze);
   border: 1px solid #3a4656; border-radius: 999px; padding: 3px 7px 2px; white-space: nowrap; }
 .picker-list [role="option"][data-current="true"] .country { color: var(--sodium); border-color: rgba(244,184,96,.45); }
 .picker-list .opt-route { font-size: 13px; line-height: 1.35; color: var(--haze); }
@@ -231,7 +230,7 @@ body.cinema #map { height: 200px; }
 /* Recommended walks under the street: 3–4 wide cards, photo on top, the whole title, city with its country tag, length. */
 .elsewhere { margin-top: 22px; display: grid; gap: 10px; }
 .elsewhere-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.elsewhere-head h2 { margin: 0; font: 500 21px/1.2 var(--font-display); }
+.elsewhere-head h2 { margin: 0; font: 600 18px/1.2 var(--font-display); }
 .link-btn { background: none; border: 0; padding: 6px 0; min-height: 32px; color: var(--haze); font: 500 13px/1 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #3a4656; }
 .link-btn:hover { color: var(--fog); text-decoration-color: currentColor; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -243,7 +242,7 @@ body.cinema #map { height: 200px; }
 /* One fixed frame for every photo, whatever its shape (tall, wide or missing): the photo fills it and is cropped. */
 .card .card-img { position: relative; display: block; flex: none; aspect-ratio: 2 / 1; min-height: 0; overflow: hidden; background: #222b36; }
 .card img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.card .badge { z-index: 1; position: absolute; top: 8px; left: 8px; padding: 4px 8px 3px; border-radius: 999px; background: var(--fog); color: var(--night); font: 600 10px/1 var(--font-data); letter-spacing: .12em; text-transform: uppercase; }
+.card .badge { z-index: 1; position: absolute; top: 8px; left: 8px; padding: 4px 8px 3px; border-radius: 999px; background: var(--fog); color: var(--night); font: 600 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; }
 .card .t { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; min-width: 0; }
 /* Same rhythm in every card: "from" on the first line, "→ to" on the second, the city row at the bottom. */
 .card b { font: 600 14px/1.3 var(--font-body); }
@@ -281,8 +280,8 @@ body.cinema #map { height: 200px; }
 /* TV: the next walk is announced in the corner, then we glide into it. */
 .upnext { position: absolute; top: 24px; right: 12px; z-index: 6; width: min(300px, calc(100% - 72px)); padding: 12px 14px; border-radius: 12px; background: rgba(11,14,19,.88); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.45); backdrop-filter: blur(6px); }
 .frame:has(.cam:not([hidden])) .upnext { right: auto; left: 60px; }
-.upnext .lbl { margin: 0 0 6px; font: 500 10px/1 var(--font-data); letter-spacing: .14em; text-transform: uppercase; color: var(--haze); }
-.upnext b { display: block; font: 700 17px/1.2 var(--font-display); }
+.upnext .lbl { margin: 0 0 6px; font: 500 10px/1 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--haze); }
+.upnext b { display: block; font: 600 15px/1.25 var(--font-display); }
 .upnext small { display: block; margin-top: 2px; font-size: 12px; color: var(--haze); }
 .upnext .count { margin: 8px 0 0; font: 400 12px/1.3 var(--font-data); color: var(--fog); font-variant-numeric: tabular-nums; }
 .upnext .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -308,7 +307,7 @@ body.cinema #map { height: 200px; }
 .tc-kicker { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: 400 13px/1.3 var(--font-data); color: rgba(232,236,240,.75); }
 .tc-kicker .tc-city { font: 500 15px/1.2 var(--font-body); color: var(--fog); }
 .tc-kicker .country { color: rgba(232,236,240,.8); border-color: rgba(232,236,240,.35); }
-.tc-title { margin: 0; font: 700 clamp(30px, 5.2cqi, 58px)/1.0 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.tc-title { margin: 0; font: 600 clamp(28px, 4.6cqi, 50px)/1.08 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
 .tc-title span { display: block; }
 .tc-title .tc-to { color: rgba(232,236,240,.82); }
 .tc-about { margin: 0; max-width: 56ch; font-size: 16px; line-height: 1.55; color: rgba(232,236,240,.88); text-shadow: 0 1px 12px rgba(0,0,0,.6); }
