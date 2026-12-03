@@ -280,7 +280,12 @@ body.cinema #map { height: 200px; }
 .trackbar .dot.go:hover, .trackbar .dot.go:focus-visible { border-color: var(--sodium); transform: scale(1.35); outline-offset: 4px; }
 .trackbar .dot[data-state="next"] { border-color: var(--sodium); }
 .frame .stop-tip { z-index: 8; }
-.frame #stopLabel { left: 60px; max-width: calc(100% - 76px); }
+.frame #stopLabel { left: 60px; }
+.frame :is(#stopLabel, #hud) { max-width: calc(55% - 78px); }   /* leaves room for the photo date on the right (max 45%) */
+@media (max-width: 600px) {   /* phones: no room for both in one row, so the date sits under the stop line */
+  .frame :is(#stopLabel, #hud) { max-width: calc(100% - 76px); }
+  .photo-date { top: 66px; left: 60px; right: auto; max-width: calc(100% - 76px); }
+}
 .frame:has(.upnext:not([hidden])) #stopLabel { display: none; }
 .trackbar .dot[data-state="done"] { background: var(--sodium); border-color: var(--sodium); }
 .trackbar .dot[data-state="here"] { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--sodium); border-color: #fff; box-shadow: 0 0 0 3px rgba(244,184,96,.35); }
